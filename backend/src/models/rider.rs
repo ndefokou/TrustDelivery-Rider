@@ -25,7 +25,7 @@ pub struct Rider {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LoginRequest {
-    pub phone: String,
+    pub email: String,
     pub password: String,
 }
 

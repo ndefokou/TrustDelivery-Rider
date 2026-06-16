@@ -73,18 +73,16 @@ pub async fn start_delivery(
     
     match DeliveryRepository::find_by_id_and_rider(&pool, delivery_id, auth.rider_id).await {
         Ok(Some(delivery)) => {
-            if delivery.status != "ASSIGNED" {
+            if delivery.status != "assigned" {
                 return HttpResponse::BadRequest()
-                    .json(json!({ "error": "Delivery is not in ASSIGNED status" }));
+                    .json(json!({ "error": "Delivery is not in assigned status" }));
             }
             
             match DeliveryRepository::start_delivery(&pool, delivery_id, auth.rider_id).await {
                 Ok(updated) => {
-                    let otp = DeliveryRepository::generate_otp(&pool, delivery_id).await.unwrap_or_default();
                     HttpResponse::Ok().json(json!({
                         "message": "Delivery started successfully",
-                        "delivery": updated,
-                        "otp": otp
+                        "delivery": updated
                     }))
                 }
                 Err(e) => HttpResponse::InternalServerError()
@@ -105,9 +103,9 @@ pub async fn verify_otp(
 ) -> HttpResponse {
     match DeliveryRepository::find_by_id_and_rider(&pool, req.delivery_id, auth.rider_id).await {
         Ok(Some(delivery)) => {
-            if delivery.status != "IN_TRANSIT" {
+            if delivery.status != "in_transit" {
                 return HttpResponse::BadRequest()
-                    .json(json!({ "error": "Delivery is not in IN_TRANSIT status" }));
+                    .json(json!({ "error": "Delivery is not inin_transit status" }));
             }
             
             match DeliveryRepository::verify_otp(&pool, req.delivery_id, &req.otp_code).await {
@@ -141,7 +139,7 @@ pub async fn mark_failed(
 ) -> HttpResponse {
     match DeliveryRepository::find_by_id_and_rider(&pool, req.delivery_id, auth.rider_id).await {
         Ok(Some(delivery)) => {
-            if delivery.status != "ASSIGNED" && delivery.status != "IN_TRANSIT" {
+            if delivery.status != "assigned" && delivery.status != "in_transit" {
                 return HttpResponse::BadRequest()
                     .json(json!({ "error": "Delivery cannot be marked as failed" }));
             }

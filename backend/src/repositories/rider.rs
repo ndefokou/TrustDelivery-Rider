@@ -46,6 +46,15 @@ impl RiderRepository {
         .await
     }
     
+    pub async fn find_by_email(pool: &sqlx::postgres::PgPool, email: &str) -> Result<Option<Rider>, sqlx::Error> {
+        sqlx::query_as::<_, Rider>(
+            "SELECT * FROM riders WHERE email = $1"
+        )
+        .bind(email)
+        .fetch_optional(pool)
+        .await
+    }
+    
     pub async fn find_by_id(pool: &sqlx::postgres::PgPool, id: uuid::Uuid) -> Result<Option<Rider>, sqlx::Error> {
         sqlx::query_as::<_, Rider>(
             "SELECT * FROM riders WHERE id = $1"

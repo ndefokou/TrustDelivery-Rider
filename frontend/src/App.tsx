@@ -1,7 +1,7 @@
-import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
-import { AuthProvider } from '@/hooks';
+import { AuthProvider, useAuth } from '@/hooks';
 import { AppLayout } from '@/layouts';
 import {
   DashboardPage,
@@ -16,7 +16,8 @@ import {
   SettingsPage,
   EditProfilePage,
 } from '@/pages';
-import { VerifyOTPPage, MarkFailedPage } from '@/pages/Auth';
+import { LoginPage, RegisterPage, VerifyOTPPage, MarkFailedPage } from '@/pages/Auth';
+import { ReactNode } from 'react';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -27,9 +28,39 @@ const queryClient = new QueryClient({
   },
 });
 
+function AuthGuard({ children }: { children: ReactNode }) {
+  const { isAuthenticated, isLoading } = useAuth();
+  
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+      </div>
+    );
+  }
+  
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  
+  return <>{children}</>;
+}
+
 const router = createBrowserRouter([
   {
-    element: <AuthProvider><AppLayout /></AuthProvider>,
+    path: '/login',
+    element: <LoginPage />,
+  },
+  {
+    path: '/register',
+    element: <RegisterPage />,
+  },
+  {
+    element: (
+      <AuthGuard>
+        <AppLayout />
+      </AuthGuard>
+    ),
     children: [
       { index: true, element: <DashboardPage /> },
       { path: 'deliveries', element: <DeliveriesPage /> },
@@ -52,30 +83,32 @@ const router = createBrowserRouter([
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <Toaster
-        position="top-center"
-        toastOptions={{
-          duration: 3000,
-          style: {
-            background: '#333',
-            color: '#fff',
-            fontSize: '14px',
-            borderRadius: '8px',
-            padding: '12px 16px',
-          },
-          success: {
+      <AuthProvider>
+        <Toaster
+          position="top-center"
+          toastOptions={{
+            duration: 3000,
             style: {
-              background: '#16A34A',
+              background: '#333',
+              color: '#fff',
+              fontSize: '14px',
+              borderRadius: '8px',
+              padding: '12px 16px',
             },
-          },
-          error: {
-            style: {
-              background: '#DC2626',
+            success: {
+              style: {
+                background: '#16A34A',
+              },
             },
-          },
-        }}
-      />
-      <RouterProvider router={router} />
+            error: {
+              style: {
+                background: '#DC2626',
+              },
+            },
+          }}
+        />
+        <RouterProvider router={router} />
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

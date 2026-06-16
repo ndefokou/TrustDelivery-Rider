@@ -16,7 +16,7 @@ impl ExpenseRepository {
                 id, rider_id, category, amount, description, 
                 receipt_url, status, created_at, updated_at
             )
-            VALUES ($1, $2, $3, $4, $5, $6, 'PENDING', $7, $7)
+            VALUES ($1, $2, $3, $4, $5, $6, 'pending', $7, $7)
             RETURNING *
             "#,
         )
@@ -64,21 +64,21 @@ impl ExpenseRepository {
         .await?;
         
         let pending_expenses: i64 = sqlx::query_scalar(
-            "SELECT COALESCE(SUM(amount), 0)::bigint FROM expenses WHERE rider_id = $1 AND status = 'PENDING'"
+            "SELECT COALESCE(SUM(amount), 0)::bigint FROM expenses WHERE rider_id = $1 AND status = 'pending'"
         )
         .bind(rider_id)
         .fetch_one(pool)
         .await?;
         
         let approved_expenses: i64 = sqlx::query_scalar(
-            "SELECT COALESCE(SUM(amount), 0)::bigint FROM expenses WHERE rider_id = $1 AND status = 'APPROVED'"
+            "SELECT COALESCE(SUM(amount), 0)::bigint FROM expenses WHERE rider_id = $1 AND status = 'approved'"
         )
         .bind(rider_id)
         .fetch_one(pool)
         .await?;
         
         let rejected_expenses: i64 = sqlx::query_scalar(
-            "SELECT COALESCE(SUM(amount), 0)::bigint FROM expenses WHERE rider_id = $1 AND status = 'REJECTED'"
+            "SELECT COALESCE(SUM(amount), 0)::bigint FROM expenses WHERE rider_id = $1 AND status = 'rejected'"
         )
         .bind(rider_id)
         .fetch_one(pool)

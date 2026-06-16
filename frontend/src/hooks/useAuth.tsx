@@ -7,7 +7,7 @@ interface AuthContextType {
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (phone: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
   register: (data: RegisterRequest) => Promise<void>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
@@ -19,7 +19,7 @@ const MOCK_RIDER: Rider = {
   id: 'cda6730b-9d95-4c5c-9111-50f8d606a427',
   full_name: 'Test Rider',
   phone: '+237699999999',
-  email: null,
+  email: 'test@trustdelivery.com',
   national_id: null,
   motorbike_brand: null,
   motorbike_model: null,
@@ -28,7 +28,7 @@ const MOCK_RIDER: Rider = {
   emergency_contact_phone: null,
   profile_photo_url: null,
   is_active: true,
-  is_verified: false,
+  is_verified: true,
 };
 
 const DEV_MODE = import.meta.env.VITE_DEV_MODE === 'true' || import.meta.env.MODE === 'development';
@@ -70,8 +70,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const login = async (phone: string, password: string) => {
-    const response = await authApi.login({ phone, password });
+  const login = async (email: string, password: string) => {
+    const response = await authApi.login({ email, password });
     localStorage.setItem('token', response.token);
     setToken(response.token);
     setRider(response.rider);

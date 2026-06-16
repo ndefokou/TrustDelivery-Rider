@@ -134,7 +134,7 @@ export function HistoryPage() {
               <div className="flex items-start justify-between mb-2">
                 <div>
                   <p className="text-sm text-gray-500">
-                    {formatDate(delivery.completed_at || delivery.created_at)}
+                    {formatDate(delivery.delivered_at || delivery.created_at)}
                   </p>
                   <p className="font-semibold text-gray-900">
                     {delivery.customer_name}
@@ -143,28 +143,28 @@ export function HistoryPage() {
                 <span
                   className={clsx(
                     'px-2 py-1 rounded-full text-xs font-medium',
-                    delivery.status === 'DELIVERED'
+                    delivery.status === 'delivered'
                       ? 'bg-success-100 text-success-800'
                       : 'bg-danger-100 text-danger-800'
                   )}
                 >
                   <div className="flex items-center gap-1">
-                    {delivery.status === 'DELIVERED' ? (
+                    {delivery.status === 'delivered' ? (
                       <CheckCircle className="w-3 h-3" />
                     ) : (
                       <XCircle className="w-3 h-3" />
                     )}
-                    {delivery.status === 'DELIVERED' ? 'Completed' : 'Failed'}
+                    {delivery.status === 'delivered' ? 'Completed' : 'Failed'}
                   </div>
                 </span>
               </div>
 
               <div className="flex items-center justify-between pt-2 border-t border-gray-100">
                 <p className="text-sm text-gray-500">
-                  {formatRelativeTime(delivery.completed_at || delivery.created_at)}
+                  {formatRelativeTime(delivery.delivered_at || delivery.created_at)}
                 </p>
                 <p className="font-semibold text-primary-600">
-                  {formatCurrency(delivery.delivery_fee)}
+                  {formatCurrency(delivery.delivery_cost)}
                 </p>
               </div>
             </Card>

@@ -1,7 +1,7 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import type { 
   LoginRequest, RegisterRequest, AuthResponse, Rider, UpdateProfileRequest, ChangePasswordRequest,
-  Delivery, DeliverySummary, VerifyOtpRequest, MarkFailedRequest,
+  Delivery, DeliverySummary, VerifyOtpRequest, MarkFailedRequest, ConfirmCollectionRequest,
   Expense, CreateExpenseRequest, ExpenseSummary,
   Notification, RiderStats, DashboardStats
 } from '@/types';
@@ -89,6 +89,10 @@ export const deliveryApi = {
   search: async (query: string): Promise<Delivery[]> => {
     const response = await api.get<{ deliveries: Delivery[] }>(`/deliveries/search?q=${encodeURIComponent(query)}`);
     return response.data.deliveries;
+  },
+  confirmCollection: async (data: ConfirmCollectionRequest): Promise<{ message: string; delivery: Delivery }> => {
+    const response = await api.post<{ message: string; delivery: Delivery }>('/deliveries/confirm-collection', data);
+    return response.data;
   },
 };
 

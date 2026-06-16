@@ -1,27 +1,27 @@
-export type DeliveryStatus = 'AWAITING_ASSIGNMENT' | 'ASSIGNED' | 'IN_TRANSIT' | 'DELIVERED' | 'FAILED';
+export type DeliveryStatus = 'awaiting_assignment' | 'assigned' | 'in_transit' | 'delivered' | 'failed';
 
 export interface Delivery {
   id: string;
   merchant_id: string;
-  rider_id: string | null;
+  assigned_rider_id: string | null;
   customer_name: string;
   customer_phone: string;
   delivery_address: string;
-  delivery_latitude: number | null;
-  delivery_longitude: number | null;
+  delivery_lat: number | null;
+  delivery_lng: number | null;
   product_description: string;
   product_value: number;
-  delivery_fee: number;
+  delivery_cost: number;
+  distance_km: number;
   otp_code: string | null;
   status: DeliveryStatus;
   failure_reason: string | null;
   failure_notes: string | null;
   assigned_at: string | null;
-  started_at: string | null;
-  completed_at: string | null;
-  expected_delivery_time: string | null;
+  picked_up_at: string | null;
+  delivered_at: string | null;
   created_at: string;
-  updated_at: string;
+  updated_at: string | null;
 }
 
 export interface DeliverySummary {
@@ -56,17 +56,17 @@ export const FAILURE_REASONS = [
 ] as const;
 
 export const STATUS_COLORS: Record<DeliveryStatus, string> = {
-  AWAITING_ASSIGNMENT: 'bg-gray-100 text-gray-800',
-  ASSIGNED: 'bg-blue-100 text-blue-800',
-  IN_TRANSIT: 'bg-orange-100 text-orange-800',
-  DELIVERED: 'bg-green-100 text-green-800',
-  FAILED: 'bg-red-100 text-red-800',
+  awaiting_assignment: 'bg-gray-100 text-gray-800',
+  assigned: 'bg-blue-100 text-blue-800',
+  in_transit: 'bg-orange-100 text-orange-800',
+  delivered: 'bg-green-100 text-green-800',
+  failed: 'bg-red-100 text-red-800',
 };
 
 export const STATUS_LABELS: Record<DeliveryStatus, string> = {
-  AWAITING_ASSIGNMENT: 'Pending',
-  ASSIGNED: 'Assigned',
-  IN_TRANSIT: 'In Transit',
-  DELIVERED: 'Delivered',
-  FAILED: 'Failed',
+  awaiting_assignment: 'Pending',
+  assigned: 'Assigned',
+  in_transit: 'In Transit',
+  delivered: 'Delivered',
+  failed: 'Failed',
 };

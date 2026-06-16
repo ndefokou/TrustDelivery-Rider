@@ -77,9 +77,9 @@ export function DeliveriesPage() {
                   </div>
                   <Badge
                     variant={
-                      delivery.status === 'ASSIGNED' ? 'primary' :
-                      delivery.status === 'IN_TRANSIT' ? 'warning' :
-                      delivery.status === 'DELIVERED' ? 'success' : 'danger'
+                      delivery.status === 'assigned' ? 'primary' :
+                      delivery.status === 'in_transit' ? 'warning' :
+                      delivery.status === 'delivered' ? 'success' : 'danger'
                     }
                   >
                     {STATUS_LABELS[delivery.status as DeliveryStatus]}
@@ -101,7 +101,7 @@ export function DeliveriesPage() {
                   <div>
                     <p className="text-xs text-gray-500">Delivery Fee</p>
                     <p className="font-semibold text-primary-600">
-                      {formatCurrency(delivery.delivery_fee)}
+                      {formatCurrency(delivery.delivery_cost)}
                     </p>
                   </div>
                   {delivery.assigned_at && (
@@ -111,7 +111,7 @@ export function DeliveriesPage() {
                   )}
                 </div>
 
-                {delivery.status === 'ASSIGNED' && (
+                {delivery.status === 'assigned' && (
                   <div className="mt-3 pt-3 border-t border-gray-100">
                     <button className="w-full py-2 bg-primary-600 text-white rounded-lg font-medium hover:bg-primary-700 transition-colors">
                       Start Delivery

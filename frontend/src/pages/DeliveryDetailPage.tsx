@@ -86,13 +86,13 @@ export function DeliveryDetailPage() {
 
   const getStatusColor = (status: DeliveryStatus) => {
     switch (status) {
-      case 'ASSIGNED':
+      case 'assigned':
         return 'primary';
-      case 'IN_TRANSIT':
+      case 'in_transit':
         return 'warning';
-      case 'DELIVERED':
+      case 'delivered':
         return 'success';
-      case 'FAILED':
+      case 'failed':
         return 'danger';
       default:
         return 'gray';
@@ -160,11 +160,11 @@ export function DeliveryDetailPage() {
           <div className="flex items-center justify-between pt-3 border-t border-gray-100">
             <p className="text-sm text-gray-500">Delivery Fee</p>
             <p className="text-xl font-bold text-primary-600">
-              {formatCurrency(delivery.delivery_fee)}
+              {formatCurrency(delivery.delivery_cost)}
             </p>
           </div>
-        </div>
-      </Card>
+</div>
+       </Card>
 
       <Card>
         <h3 className="font-semibold text-gray-900 mb-3">Delivery Status</h3>
@@ -180,43 +180,32 @@ export function DeliveryDetailPage() {
               </div>
             </div>
           )}
-          {delivery.started_at && (
+          {delivery.picked_up_at && (
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-full bg-warning-100 flex items-center justify-center">
                 <Package className="w-4 h-4 text-warning-600" />
               </div>
               <div>
                 <p className="text-sm text-gray-500">In Transit</p>
-                <p className="font-medium">{formatDateTime(delivery.started_at)}</p>
+                <p className="font-medium">{formatDateTime(delivery.picked_up_at)}</p>
               </div>
             </div>
           )}
-          {delivery.completed_at && (
+          {delivery.delivered_at && (
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-full bg-success-100 flex items-center justify-center">
                 <Package className="w-4 h-4 text-success-600" />
               </div>
               <div>
                 <p className="text-sm text-gray-500">Completed</p>
-                <p className="font-medium">{formatDateTime(delivery.completed_at)}</p>
-              </div>
-            </div>
-          )}
-          {delivery.expected_delivery_time && (
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center">
-                <Clock className="w-4 h-4 text-gray-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-500">Expected Delivery</p>
-                <p className="font-medium">{formatDateTime(delivery.expected_delivery_time)}</p>
+                <p className="font-medium">{formatDateTime(delivery.delivered_at)}</p>
               </div>
             </div>
           )}
         </div>
       </Card>
 
-      {delivery.status === 'FAILED' && delivery.failure_reason && (
+      {delivery.status === 'failed' && delivery.failure_reason && (
         <Card className="border-danger-200 bg-danger-50">
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-danger-600 mt-0.5" />
@@ -232,7 +221,7 @@ export function DeliveryDetailPage() {
       )}
 
       <div className="space-y-3">
-        {delivery.status === 'ASSIGNED' && (
+        {delivery.status === 'assigned' && (
           <>
             <Button fullWidth onClick={() => setShowStartModal(true)}>
               Start Delivery
@@ -247,7 +236,7 @@ export function DeliveryDetailPage() {
           </>
         )}
 
-        {delivery.status === 'IN_TRANSIT' && (
+        {delivery.status === 'in_transit' && (
           <>
             <Button fullWidth onClick={() => setShowOtpModal(true)}>
               Verify OTP

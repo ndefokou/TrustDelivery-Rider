@@ -31,8 +31,12 @@ pub async fn login(
     pool: web::Data<DbPool>,
     req: web::Json<LoginRequest>,
 ) -> HttpResponse {
-    match RiderRepository::find_by_phone(&pool, &req.phone).await {
+    match RiderRepository::find_by_email(&pool, &req.email).await {
         Ok(Some(rider)) => {
+            if !rider.is_active {
+                return HttpResponse::Forbidden()
+                    .json(json!({ "error": "Account is suspended. Please contact support." }));
+            }
             if password::verify_password(&req.password, &rider.password_hash) {
                 let token = jwt::generate_token(rider.id).unwrap_or_default();
                 HttpResponse::Ok().json(AuthResponse {
@@ -45,7 +49,7 @@ pub async fn login(
             }
         }
         Ok(None) => HttpResponse::Unauthorized()
-            .json(json!({ "error": "Rider not found" })),
+            .json(json!({ "error": "Invalid credentials" })),
         Err(e) => HttpResponse::InternalServerError()
             .json(json!({ "error": format!("Database error: {}", e) })),
     }
