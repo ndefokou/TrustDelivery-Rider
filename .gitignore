@@ -1,0 +1,27 @@
+# Editor
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*.swo
+*~
+
+# OS
+Thumbs.db
+
+# Node (root level if applicable)
+node_modules/
+
+# Rust (if any at root)
+Cargo.lock
+target/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Miscellaneous
+*.tmp
+*.bak
+*.orig

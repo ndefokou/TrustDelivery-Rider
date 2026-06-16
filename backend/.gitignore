@@ -1,0 +1,23 @@
+/target
+**/*.rs.bk
+**/*.rsbk
+
+# SQLx offline data (if used)
+.sqlx/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
