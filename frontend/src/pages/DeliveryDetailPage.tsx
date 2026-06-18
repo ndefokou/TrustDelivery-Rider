@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Phone, MapPin, Package, Clock, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Phone, MapPin, Package, Clock, AlertTriangle, Banknote, Check, X } from 'lucide-react';
 import { Card, Button, Badge, LoadingSpinner, Modal, Input, Textarea, Select } from '@/components';
 import { useDelivery } from '@/hooks';
 import { deliveryApi } from '@/utils/api';
 import { formatCurrency, formatDateTime } from '@/utils/format';
-import { STATUS_LABELS, FAILURE_REASONS, type DeliveryStatus } from '@/types';
+import { STATUS_LABELS, FAILURE_REASONS, type DeliveryStatus, type CollectionStatus } from '@/types';
 
 export function DeliveryDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -15,10 +15,14 @@ export function DeliveryDetailPage() {
   const [showStartModal, setShowStartModal] = useState(false);
   const [showOtpModal, setShowOtpModal] = useState(false);
   const [showFailModal, setShowFailModal] = useState(false);
+  const [showCollectionModal, setShowCollectionModal] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [selectedReason, setSelectedReason] = useState('');
   const [failureNotes, setFailureNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [collected, setCollected] = useState<boolean | null>(null);
+  const [amountCollected, setAmountCollected] = useState<number>(0);
+  const [collectionNotes, setCollectionNotes] = useState('');
 
   if (isLoading) {
     return (
@@ -58,9 +62,34 @@ export function DeliveryDetailPage() {
     try {
       await deliveryApi.verifyOtp({ delivery_id: delivery.id, otp_code: otpCode });
       setShowOtpModal(false);
-      navigate('/deliveries');
+      
+      if (delivery.collect_payment && delivery.amount_to_collect && delivery.collection_status === 'pending') {
+        setShowCollectionModal(true);
+        setAmountCollected(delivery.amount_to_collect);
+      } else {
+        navigate('/deliveries');
+      }
     } catch (err) {
       console.error('Failed to verify OTP:', err);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleConfirmCollection = async () => {
+    if (collected === null) return;
+    setIsSubmitting(true);
+    try {
+      await deliveryApi.confirmCollection({
+        delivery_id: delivery.id,
+        collected: collected,
+        amount_collected: collected ? amountCollected : undefined,
+        rider_notes: !collected && collectionNotes ? collectionNotes : undefined,
+      });
+      setShowCollectionModal(false);
+      navigate('/deliveries');
+    } catch (err) {
+      console.error('Failed to confirm collection:', err);
     } finally {
       setIsSubmitting(false);
     }
@@ -98,6 +127,19 @@ export function DeliveryDetailPage() {
         return 'gray';
     }
   };
+
+  const getCollectionStatusColor = (status: CollectionStatus | null) => {
+    switch (status) {
+      case 'collected':
+        return 'success';
+      case 'not_collected':
+        return 'danger';
+      default:
+        return 'warning';
+    }
+  };
+
+  const collectionStatus = delivery?.collection_status;
 
   return (
     <div className="space-y-4">
@@ -163,8 +205,30 @@ export function DeliveryDetailPage() {
               {formatCurrency(delivery.delivery_cost)}
             </p>
           </div>
-</div>
-       </Card>
+        </div>
+      </Card>
+
+      {delivery.collect_payment && delivery.amount_to_collect && (
+        <Card className="border-2 border-amber-300 bg-amber-50">
+          <div className="flex items-center gap-2 mb-3">
+            <Banknote className="w-5 h-5 text-amber-600" />
+            <h3 className="font-semibold text-amber-900">CASH COLLECTION REQUIRED</h3>
+          </div>
+          <div className="bg-white rounded-lg p-4">
+            <p className="text-sm text-gray-500">Amount to Collect</p>
+            <p className="text-2xl font-bold text-amber-900">{formatCurrency(delivery.amount_to_collect)} FCFA</p>
+          </div>
+          {collectionStatus && (
+            <div className="mt-3 flex items-center gap-2">
+              <span className="text-sm text-amber-700">Status:</span>
+              <Badge variant={getCollectionStatusColor(collectionStatus)}>
+                {collectionStatus === 'collected' ? 'Collected' : 
+                 collectionStatus === 'not_collected' ? 'Not Collected' : 'Pending'}
+              </Badge>
+            </div>
+          )}
+        </Card>
+      )}
 
       <Card>
         <h3 className="font-semibold text-gray-900 mb-3">Delivery Status</h3>
@@ -249,6 +313,12 @@ export function DeliveryDetailPage() {
               Mark as Failed
             </Button>
           </>
+        )}
+
+        {delivery.status === 'delivered' && delivery.collect_payment && delivery.amount_to_collect && delivery.collection_status === 'pending' && (
+          <Button fullWidth onClick={() => setShowCollectionModal(true)}>
+            Confirm Cash Collection
+          </Button>
         )}
       </div>
 
@@ -354,6 +424,93 @@ export function DeliveryDetailPage() {
             disabled={!selectedReason}
           >
             Confirm
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={showCollectionModal}
+        onClose={() => setShowCollectionModal(false)}
+        title="Confirm Cash Collection"
+      >
+        <div className="space-y-4">
+          <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
+            <div className="flex items-center gap-2 mb-2">
+              <Banknote className="w-5 h-5 text-amber-600" />
+              <span className="font-medium text-amber-900">Collection Required</span>
+            </div>
+            <p className="text-2xl font-bold text-amber-900">
+              {formatCurrency(delivery.amount_to_collect || 0)} FCFA
+            </p>
+          </div>
+
+          <div>
+            <p className="text-sm font-medium text-gray-700 mb-2">Did you collect the payment?</p>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => { setCollected(true); setAmountCollected(delivery.amount_to_collect || 0); }}
+                className={`flex-1 p-4 border rounded-lg flex flex-col items-center gap-2 transition-colors
+                  ${collected === true ? 'border-green-500 bg-green-50' : 'border-gray-200 hover:border-green-300'}`}
+              >
+                <Check className={`w-6 h-6 ${collected === true ? 'text-green-600' : 'text-gray-400'}`} />
+                <span className={`font-medium ${collected === true ? 'text-green-700' : 'text-gray-600'}`}>Yes</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setCollected(false); setAmountCollected(0); }}
+                className={`flex-1 p-4 border rounded-lg flex flex-col items-center gap-2 transition-colors
+                  ${collected === false ? 'border-red-500 bg-red-50' : 'border-gray-200 hover:border-red-300'}`}
+              >
+                <X className={`w-6 h-6 ${collected === false ? 'text-red-600' : 'text-gray-400'}`} />
+                <span className={`font-medium ${collected === false ? 'text-red-700' : 'text-gray-600'}`}>No</span>
+              </button>
+            </div>
+          </div>
+
+          {collected === true && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Amount Collected (FCFA)
+              </label>
+              <Input
+                type="number"
+                value={amountCollected}
+                onChange={(e) => setAmountCollected(parseInt(e.target.value) || 0)}
+                min={0}
+              />
+            </div>
+          )}
+
+          {collected === false && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Reason for not collecting
+              </label>
+              <Textarea
+                placeholder="Please explain why payment was not collected..."
+                value={collectionNotes}
+                onChange={(e) => setCollectionNotes(e.target.value)}
+                rows={3}
+              />
+            </div>
+          )}
+        </div>
+        <div className="flex gap-3 mt-6">
+          <Button
+            variant="secondary"
+            fullWidth
+            onClick={() => setShowCollectionModal(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            fullWidth
+            onClick={handleConfirmCollection}
+            isLoading={isSubmitting}
+            disabled={collected === null}
+          >
+            Confirm Delivery
           </Button>
         </div>
       </Modal>

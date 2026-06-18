@@ -3,7 +3,7 @@ use crate::models::stats::DeliverySummary;
 use chrono::Utc;
 use rand::Rng;
 
-const DELIVERY_SELECT: &str = "id, merchant_id, COALESCE(assigned_rider_id, rider_id) AS assigned_rider_id, customer_name, customer_phone, COALESCE(delivery_address_text, delivery_address) AS delivery_address, delivery_latitude::float8 AS delivery_lat, delivery_longitude::float8 AS delivery_lng, product_description, product_value::float8, COALESCE(delivery_cost, delivery_fee, 0)::float8 AS delivery_cost, COALESCE(distance_km, 0)::float8 AS distance_km, otp_code, LOWER(status::text) AS status, failure_reason, failure_notes, assigned_at, COALESCE(picked_up_at, started_at) AS picked_up_at, COALESCE(delivered_at, completed_at) AS delivered_at, created_at, updated_at";
+const DELIVERY_SELECT: &str = "id, merchant_id, COALESCE(assigned_rider_id, rider_id) AS assigned_rider_id, customer_name, customer_phone, COALESCE(delivery_address_text, delivery_address) AS delivery_address, delivery_latitude::float8 AS delivery_lat, delivery_longitude::float8 AS delivery_lng, product_description, product_value::float8, COALESCE(delivery_cost, delivery_fee, 0)::float8 AS delivery_cost, COALESCE(distance_km, 0)::float8 AS distance_km, otp_code, LOWER(status::text) AS status, failure_reason, failure_notes, assigned_at, COALESCE(picked_up_at, started_at) AS picked_up_at, COALESCE(delivered_at, completed_at) AS delivered_at, created_at, updated_at, COALESCE(collect_payment, false) AS collect_payment, amount_to_collect::float8, amount_collected::float8, collection_status, collected_at";
 
 pub struct DeliveryRepository;
 
@@ -257,6 +257,24 @@ impl DeliveryRepository {
         .bind(rider_id)
         .bind(format!("%{}%", query))
         .fetch_all(pool)
+        .await
+    }
+    
+    pub async fn confirm_collection(pool: &sqlx::postgres::PgPool, delivery_id: uuid::Uuid, collected: bool, amount_collected: i64, rider_notes: Option<&str>) -> Result<Delivery, sqlx::Error> {
+        let now = Utc::now();
+        let collection_status = if collected { "collected" } else { "not_collected" };
+        
+        sqlx::query_as::<_, Delivery>(
+            &format!(
+                "UPDATE deliveries SET collection_status = $2, amount_collected = $3, collected_at = $4, updated_at = $4 WHERE id = $1 RETURNING {}",
+                DELIVERY_SELECT
+            ),
+        )
+        .bind(delivery_id)
+        .bind(collection_status)
+        .bind(amount_collected)
+        .bind(now)
+        .fetch_one(pool)
         .await
     }
 }

@@ -179,6 +179,42 @@ pub async fn get_history(
     }
 }
 
+pub async fn confirm_collection(
+    pool: web::Data<DbPool>,
+    auth: AuthenticatedRider,
+    req: web::Json<ConfirmCollectionRequest>,
+) -> HttpResponse {
+    match DeliveryRepository::find_by_id_and_rider(&pool, req.delivery_id, auth.rider_id).await {
+        Ok(Some(delivery)) => {
+            if delivery.status != "delivered" {
+                return HttpResponse::BadRequest()
+                    .json(json!({ "error": "Delivery must be completed before confirming collection" }));
+            }
+            
+            let amount = req.amount_collected.unwrap_or(0);
+            
+            match DeliveryRepository::confirm_collection(
+                &pool, 
+                req.delivery_id, 
+                req.collected,
+                amount,
+                req.rider_notes.as_deref()
+            ).await {
+                Ok(updated) => HttpResponse::Ok().json(json!({
+                    "message": "Collection confirmed",
+                    "delivery": updated
+                })),
+                Err(e) => HttpResponse::InternalServerError()
+                    .json(json!({ "error": format!("Database error: {}", e) })),
+            }
+        }
+        Ok(None) => HttpResponse::NotFound()
+            .json(json!({ "error": "Delivery not found" })),
+        Err(e) => HttpResponse::InternalServerError()
+            .json(json!({ "error": format!("Database error: {}", e) })),
+    }
+}
+
 pub async fn search_deliveries(
     pool: web::Data<DbPool>,
     auth: AuthenticatedRider,

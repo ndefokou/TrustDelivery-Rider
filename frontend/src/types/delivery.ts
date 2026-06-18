@@ -1,5 +1,7 @@
 export type DeliveryStatus = 'awaiting_assignment' | 'assigned' | 'in_transit' | 'delivered' | 'failed';
 
+export type CollectionStatus = 'pending' | 'collected' | 'not_collected';
+
 export interface Delivery {
   id: string;
   merchant_id: string;
@@ -22,6 +24,11 @@ export interface Delivery {
   delivered_at: string | null;
   created_at: string;
   updated_at: string | null;
+  collect_payment: boolean;
+  amount_to_collect: number | null;
+  amount_collected: number | null;
+  collection_status: CollectionStatus | null;
+  collected_at: string | null;
 }
 
 export interface DeliverySummary {
@@ -45,6 +52,13 @@ export interface MarkFailedRequest {
   delivery_id: string;
   failure_reason: string;
   failure_notes?: string;
+}
+
+export interface ConfirmCollectionRequest {
+  delivery_id: string;
+  collected: boolean;
+  amount_collected?: number;
+  rider_notes?: string;
 }
 
 export const FAILURE_REASONS = [

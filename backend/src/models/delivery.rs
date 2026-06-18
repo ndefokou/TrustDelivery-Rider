@@ -39,6 +39,16 @@ pub struct Delivery {
     pub created_at: DateTime<Utc>,
     #[sqlx(default)]
     pub updated_at: Option<DateTime<Utc>>,
+    #[sqlx(default)]
+    pub collect_payment: bool,
+    #[sqlx(default)]
+    pub amount_to_collect: Option<f64>,
+    #[sqlx(default)]
+    pub amount_collected: Option<f64>,
+    #[sqlx(default)]
+    pub collection_status: Option<String>,
+    #[sqlx(default)]
+    pub collected_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

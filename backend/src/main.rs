@@ -53,6 +53,7 @@ async fn main() -> std::io::Result<()> {
                     .route("/start/{id}", web::post().to(handlers::deliveries::start_delivery))
                     .route("/verify-otp", web::post().to(handlers::deliveries::verify_otp))
                     .route("/mark-failed", web::post().to(handlers::deliveries::mark_failed))
+                    .route("/confirm-collection", web::post().to(handlers::deliveries::confirm_collection))
                     .route("/{status}", web::get().to(handlers::deliveries::get_deliveries))
             )
             .service(
