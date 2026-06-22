@@ -6,21 +6,21 @@ pub struct StatsRepository;
 impl StatsRepository {
     pub async fn get_rider_stats(pool: &sqlx::postgres::PgPool, rider_id: Uuid) -> Result<RiderStats, sqlx::Error> {
         let total_deliveries: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM deliveries WHERE rider_id = $1"
+            "SELECT COUNT(*) FROM deliveries WHERE COALESCE(assigned_rider_id, rider_id) = $1"
         )
         .bind(rider_id)
         .fetch_one(pool)
         .await?;
         
         let completed_deliveries: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM deliveries WHERE rider_id = $1 AND status = 'DELIVERED'"
+            "SELECT COUNT(*) FROM deliveries WHERE COALESCE(assigned_rider_id, rider_id) = $1 AND LOWER(status::text) = 'delivered'"
         )
         .bind(rider_id)
         .fetch_one(pool)
         .await?;
         
         let failed_deliveries: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM deliveries WHERE rider_id = $1 AND status = 'FAILED'"
+            "SELECT COUNT(*) FROM deliveries WHERE COALESCE(assigned_rider_id, rider_id) = $1 AND LOWER(status::text) = 'failed'"
         )
         .bind(rider_id)
         .fetch_one(pool)
@@ -33,7 +33,7 @@ impl StatsRepository {
         };
         
         let total_earnings: i64 = sqlx::query_scalar(
-            "SELECT COALESCE(SUM(delivery_fee), 0)::bigint FROM deliveries WHERE rider_id = $1 AND status = 'DELIVERED'"
+            "SELECT COALESCE(SUM(COALESCE(delivery_cost, delivery_fee, 0)), 0)::bigint FROM deliveries WHERE COALESCE(assigned_rider_id, rider_id) = $1 AND LOWER(status::text) = 'delivered'"
         )
         .bind(rider_id)
         .fetch_one(pool)
@@ -41,9 +41,9 @@ impl StatsRepository {
         
         let monthly_earnings: i64 = sqlx::query_scalar(
             r#"
-            SELECT COALESCE(SUM(delivery_fee), 0)::bigint FROM deliveries 
-            WHERE rider_id = $1 AND status = 'DELIVERED' 
-            AND completed_at >= NOW() - INTERVAL '30 days'
+            SELECT COALESCE(SUM(COALESCE(delivery_cost, delivery_fee, 0)), 0)::bigint FROM deliveries 
+            WHERE COALESCE(assigned_rider_id, rider_id) = $1 AND LOWER(status::text) = 'delivered' 
+            AND COALESCE(delivered_at, completed_at) >= NOW() - INTERVAL '30 days'
             "#
         )
         .bind(rider_id)
@@ -52,8 +52,8 @@ impl StatsRepository {
         
         let days_active: i64 = sqlx::query_scalar(
             r#"
-            SELECT COUNT(DISTINCT DATE(completed_at)) FROM deliveries 
-            WHERE rider_id = $1 AND status = 'DELIVERED'
+            SELECT COUNT(DISTINCT DATE(COALESCE(delivered_at, completed_at))) FROM deliveries 
+            WHERE COALESCE(assigned_rider_id, rider_id) = $1 AND LOWER(status::text) = 'delivered'
             "#
         )
         .bind(rider_id)

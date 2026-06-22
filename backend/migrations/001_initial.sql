@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS deliveries (
     product_value BIGINT NOT NULL DEFAULT 0,
     delivery_fee BIGINT NOT NULL DEFAULT 0,
     otp_code VARCHAR(6),
-    status VARCHAR(50) NOT NULL DEFAULT 'AWAITING_ASSIGNMENT',
+    status VARCHAR(50) NOT NULL DEFAULT 'awaiting_assignment',
     failure_reason TEXT,
     failure_notes TEXT,
     assigned_at TIMESTAMP WITH TIME ZONE,
