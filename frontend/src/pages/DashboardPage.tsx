@@ -1,117 +1,94 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { Package, Truck, CheckCircle, XCircle, Wallet, ArrowRight, Bell } from 'lucide-react';
-import { Card, LoadingSpinner } from '@/components';
-import { dashboardApi } from '@/utils/api';
+import { useAuth, useDeliverySummary } from '@/hooks';
 import { formatCurrency } from '@/utils/format';
-import type { DashboardStats } from '@/types';
-
-const quickActions = [
-  { to: '/deliveries', icon: Package, label: 'View Deliveries', color: 'bg-primary-100 text-primary-600' },
-  { to: '/expenses/new', icon: Truck, label: 'Submit Expense', color: 'bg-warning-100 text-warning-600' },
-  { to: '/history', icon: CheckCircle, label: 'History', color: 'bg-success-100 text-success-600' },
-];
-
-const ArrowRightIcon = ArrowRight;
 
 export function DashboardPage() {
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const data = await dashboardApi.getStats();
-        setStats(data);
-      } catch (error) {
-        console.error('Failed to fetch dashboard stats:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchStats();
-  }, []);
+  const { carrier } = useAuth();
+  const { summary, isLoading, error, refetch } = useDeliverySummary();
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <LoadingSpinner size="lg" />
+      <div className="animate-pulse space-y-4">
+        <div className="h-8 bg-gray-200 rounded w-1/2"></div>
+        <div className="grid grid-cols-2 gap-3">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div key={i} className="h-24 bg-gray-200 rounded-lg"></div>
+          ))}
+        </div>
       </div>
     );
   }
 
-  const deliveryStats = [
-    { icon: Package, label: 'Assigned', value: stats?.deliveries.assigned_today || 0, color: 'bg-blue-50 text-blue-600' },
-    { icon: Truck, label: 'In Transit', value: stats?.deliveries.in_transit || 0, color: 'bg-orange-50 text-orange-600' },
-    { icon: CheckCircle, label: 'Completed', value: stats?.deliveries.completed_today || 0, color: 'bg-green-50 text-green-600' },
-    { icon: XCircle, label: 'Failed', value: stats?.deliveries.failed_today || 0, color: 'bg-red-50 text-red-600' },
+  const stats = [
+    { label: 'New Requests', value: summary?.new_requests ?? 0, color: 'bg-yellow-500' },
+    { label: 'Accepted', value: summary?.accepted ?? 0, color: 'bg-blue-500' },
+    { label: 'In Transit', value: summary?.in_transit ?? 0, color: 'bg-orange-500' },
+    { label: 'Delivered Today', value: summary?.delivered_today ?? 0, color: 'bg-green-500' },
+    { label: 'Failed Today', value: summary?.failed_today ?? 0, color: 'bg-red-500' },
+    { label: 'Revenue Today', value: formatCurrency(summary?.revenue_today ?? 0), color: 'bg-purple-500', isCurrency: true },
   ];
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-gray-900">Dashboard</h2>
-        {stats && stats.unread_notifications > 0 && (
-          <Link
-            to="/notifications"
-            className="flex items-center gap-2 text-primary-600 hover:text-primary-700"
-          >
-            <Bell className="w-5 h-5" />
-            <span className="text-sm font-medium">{stats.unread_notifications}</span>
-          </Link>
-        )}
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">
+            Welcome, {carrier?.company_name || 'Carrier'}
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">Dashboard</p>
+        </div>
+        <button
+          onClick={refetch}
+          className="text-sm text-primary-600 hover:text-primary-700 font-medium"
+        >
+          Refresh
+        </button>
       </div>
 
-      <Card className="bg-gradient-to-r from-primary-600 to-primary-700 text-white">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-primary-100 text-sm">Today's Earnings</p>
-            <p className="text-3xl font-bold mt-1">
-              {formatCurrency(stats?.deliveries.today_earnings || 0)}
-            </p>
-          </div>
-          <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-            <Wallet className="w-6 h-6" />
-          </div>
-        </div>
-      </Card>
+      {error && (
+        <div className="bg-red-50 text-red-700 p-3 rounded-lg text-sm">{error}</div>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
-        {deliveryStats.map((stat) => (
-          <Card key={stat.label} className="flex items-center gap-3 p-4">
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${stat.color}`}>
-              <stat.icon className="w-5 h-5" />
+        {stats.map((stat) => (
+          <div key={stat.label} className="bg-white rounded-lg shadow-sm border border-gray-100 p-4">
+            <div className="flex items-center gap-2 mb-1">
+              <div className={`w-2 h-2 rounded-full ${stat.color}`}></div>
+              <span className="text-xs text-gray-500">{stat.label}</span>
             </div>
-            <div>
-              <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
-              <p className="text-sm text-gray-500">{stat.label}</p>
-            </div>
-          </Card>
+            <p className="text-xl font-bold text-gray-900">{stat.value}</p>
+          </div>
         ))}
       </div>
 
-      <Card padding="none">
-        <div className="p-4 border-b border-gray-100">
-          <h3 className="font-semibold text-gray-900">Quick Actions</h3>
+      <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-4">
+        <h3 className="font-semibold text-gray-900 mb-2">Quick Actions</h3>
+        <div className="grid grid-cols-2 gap-3">
+          <a
+            href="/requests"
+            className="flex items-center gap-2 p-3 bg-yellow-50 rounded-lg text-yellow-800 hover:bg-yellow-100"
+          >
+            <span className="text-sm font-medium">View Requests</span>
+          </a>
+          <a
+            href="/deliveries/active"
+            className="flex items-center gap-2 p-3 bg-blue-50 rounded-lg text-blue-800 hover:bg-blue-100"
+          >
+            <span className="text-sm font-medium">Active Deliveries</span>
+          </a>
+          <a
+            href="/performance"
+            className="flex items-center gap-2 p-3 bg-purple-50 rounded-lg text-purple-800 hover:bg-purple-100"
+          >
+            <span className="text-sm font-medium">Performance</span>
+          </a>
+          <a
+            href="/earnings"
+            className="flex items-center gap-2 p-3 bg-green-50 rounded-lg text-green-800 hover:bg-green-100"
+          >
+            <span className="text-sm font-medium">Earnings</span>
+          </a>
         </div>
-        <div className="divide-y divide-gray-100">
-          {quickActions.map((action) => (
-            <Link
-              key={action.to}
-              to={action.to}
-              className="flex items-center justify-between p-4 hover:bg-gray-50 active:bg-gray-100 transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${action.color}`}>
-                  <action.icon className="w-5 h-5" />
-                </div>
-                <span className="font-medium text-gray-900">{action.label}</span>
-              </div>
-              <ArrowRightIcon className="w-5 h-5 text-gray-400" />
-            </Link>
-          ))}
-        </div>
-      </Card>
+      </div>
     </div>
   );
 }

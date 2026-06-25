@@ -1,9 +1,12 @@
 export { DashboardPage } from './DashboardPage';
-export { DeliveriesPage } from './DeliveriesPage';
+export { RequestsPage } from './RequestsPage';
+export { ActiveDeliveriesPage } from './ActiveDeliveriesPage';
 export { DeliveryDetailPage } from './DeliveryDetailPage';
-export { HistoryPage } from './HistoryPage';
-export { ExpensesPage, NewExpensePage } from './ExpensesPage';
+export { CoverageZonesPage } from './CoverageZonesPage';
+export { CapacityPage } from './CapacityPage';
+export { PricingPage } from './PricingPage';
+export { PerformancePage } from './PerformancePage';
+export { EarningsPage } from './EarningsPage';
 export { NotificationsPage } from './NotificationsPage';
-export { ProfilePage, StatsPage } from './ProfilePage';
+export { ProfilePage, EditProfilePage } from './ProfilePage';
 export { SettingsPage } from './SettingsPage';
-export { EditProfilePage } from './EditProfilePage';

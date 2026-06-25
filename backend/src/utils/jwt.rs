@@ -10,7 +10,7 @@ pub struct JwtClaims {
     pub iat: usize,
 }
 
-pub fn generate_token(rider_id: Uuid) -> Result<String, jsonwebtoken::errors::Error> {
+pub fn generate_token(carrier_id: Uuid) -> Result<String, jsonwebtoken::errors::Error> {
     let secret = env::var("JWT_SECRET").expect("JWT_SECRET must be set");
     let expiration: i64 = env::var("JWT_EXPIRATION")
         .unwrap_or_else(|_| "86400".to_string())
@@ -19,7 +19,7 @@ pub fn generate_token(rider_id: Uuid) -> Result<String, jsonwebtoken::errors::Er
     
     let now = chrono::Utc::now().timestamp();
     let claims = JwtClaims {
-        sub: rider_id,
+        sub: carrier_id,
         exp: (now + expiration) as usize,
         iat: now as usize,
     };

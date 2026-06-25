@@ -1,140 +1,108 @@
-# TrustDelivery Rider Portal
+# TrustDelivery Carrier Portal
 
-A mobile-first delivery management application for riders in Yaoundé, Cameroon.
+A mobile-first carrier management application for delivery companies in Yaoundé, Cameroon.
+
+The carrier does **not** search for deliveries. The TrustDelivery engine automatically sends deliveries to them based on their performance score.
+
+## Carrier Flow
+
+```
+Merchant creates delivery
+      ↓
+TrustDelivery selects best carrier
+      ↓
+Carrier receives request
+      ↓
+Carrier accepts/rejects
+      ↓
+Carrier assigns rider internally
+      ↓
+Status updates (Picked Up → In Transit → Delivered)
+      ↓
+Proof of delivery uploaded
+      ↓
+Merchant sees delivery completed
+```
 
 ## Features
 
 ### Dashboard
-- **Today's Stats**: Assigned, In Transit, Completed, and Failed deliveries
-- **Today's Earnings**: Total delivery fees for current day
-- **Quick Actions**: View Deliveries, Start Delivery, Submit Expense, History
+- New Requests, Accepted, In Transit, Delivered Today, Failed Today
+- Revenue Today (in FCFA)
+- Quick Actions: View Requests, Active Deliveries, Performance, Earnings
 
-### Deliveries
-- **Status Tabs**: Assigned, In Transit, Delivered, Failed
-- **Delivery Cards**: Customer info, product, address, delivery fee
-- **OTP Verification**: Complete deliveries with OTP code
-- **Failure Flow**: Report failed deliveries with reasons
+### Delivery Requests
+- View new delivery requests assigned by TrustDelivery
+- Accept or reject with 5-minute timeout
+- Auto-rejection if ignored (reassigned to another carrier)
 
-### Expenses
-- **Categories**: Fuel, Maintenance, Parking, Phone Credit, Other
-- **Receipt Upload**: Capture expense receipts
-- **Status Tracking**: Pending, Approved, Rejected
+### Active Deliveries
+- Track accepted, picked up, and in-transit deliveries
+- Internal rider assignment (e.g., "Pierre" or "Motorbike Team A")
 
-### Profile & Performance
-- **Rider Stats**: Total deliveries, success rate, earnings
-- **Monthly Metrics**: Deliveries per day, monthly earnings
-- **Motorbike Info**: Vehicle details and emergency contacts
+### Delivery Details
+- Full delivery information (customer, pickup, dropoff, package)
+- Delivery timeline (Assigned → Accepted → Picked Up → In Transit → Delivered)
+- Status update buttons (Picked Up, In Transit, Delivered, Failed)
+- Proof of delivery upload (recipient name, photo, signature, notes)
+
+### Coverage Zones
+- Define operational areas (e.g., Bastos, Melen, Odza, Emana)
+- Used by assignment engine for carrier selection
+
+### Capacity Management
+- Set maximum active deliveries (default: 200)
+- Carrier excluded from selection when capacity is reached
+
+### Pricing Configuration
+- Set base fee and price per km
+- Example pricing calculator
+
+### Performance Dashboard
+- Success rate percentage
+- Average delivery time
+- Failed deliveries percentage
+- Scoring explanation (higher score = more deliveries assigned)
+
+### Earnings & Payments
+- Revenue earned, pending payments, paid amount
+- Deliveries completed count
 
 ## Tech Stack
 
-- **Backend**: Rust (Actix-web)
-- **Frontend**: React 18 + TypeScript + Vite
+- **Backend**: Rust (Actix-web 4 + SQLx + PostgreSQL)
+- **Frontend**: React 18 + TypeScript + Vite + TailwindCSS
 - **Database**: PostgreSQL (Supabase)
-- **Styling**: Tailwind CSS
-- **State Management**: TanStack Query
-
-## Prerequisites
-
-- Rust 1.70+
-- Node.js 18+
-- PostgreSQL database (or Supabase account)
-
-## Setup
-
-### 1. Environment Variables
-
-Backend `.env` (in `backend/` directory):
-
-```env
-DATABASE_URL=postgresql://user:password@host:5432/database
-JWT_SECRET=your-secret-key
-JWT_EXPIRATION=86400
-SERVER_HOST=0.0.0.0
-SERVER_PORT=8080
-DEV_MODE=true
-```
-
-Frontend `.env` (in `frontend/` directory):
-
-```env
-VITE_API_URL=http://localhost:8080
-VITE_DEV_MODE=true
-```
-
-### 2. Database Setup
-
-Run migrations to create tables:
-
-```bash
-cd backend
-sqlx migrate run
-```
-
-### 3. Install Dependencies
-
-Backend:
-```bash
-cd backend
-cargo build
-```
-
-Frontend:
-```bash
-cd frontend
-npm install
-```
-
-## Running
-
-### Start Both (Development)
-
-```bash
-./start-dev.sh
-```
-
-### Start Backend Only
-
-```bash
-./start-backend.sh
-# or
-cd backend && cargo run
-```
-
-Backend runs on http://localhost:8080
-
-### Start Frontend Only
-
-```bash
-./start-frontend.sh
-# or
-cd frontend && npm run dev
-```
-
-Frontend runs on http://localhost:5173
+- **State Management**: TanStack Query + React Router v6
 
 ## API Endpoints
 
 ### Authentication
-- `POST /api/auth/register` - Register new rider
-- `POST /api/auth/login` - Login
+- `POST /api/auth/login` - Login (carriers don't self-register)
 - `GET /api/auth/profile` - Get profile
 - `PUT /api/auth/profile` - Update profile
 - `PUT /api/auth/password` - Change password
 
 ### Deliveries
-- `GET /api/deliveries/:status` - Get deliveries by status
-- `GET /api/deliveries/detail/:id` - Get delivery details
-- `GET /api/deliveries/summary` - Get delivery summary
-- `GET /api/deliveries/history` - Get delivery history
-- `POST /api/deliveries/start/:id` - Start delivery
-- `POST /api/deliveries/verify-otp` - Verify OTP
-- `POST /api/deliveries/mark-failed` - Mark as failed
+- `GET /api/deliveries/requests` - New delivery requests (awaiting acceptance)
+- `GET /api/deliveries/active` - Active (accepted/in-transit) deliveries
+- `GET /api/deliveries/summary` - Dashboard summary
+- `GET /api/deliveries/history` - Delivery history
+- `GET /api/deliveries/search` - Search deliveries
+- `GET /api/deliveries/:id` - Delivery detail
+- `POST /api/deliveries/:id/accept` - Accept delivery
+- `POST /api/deliveries/:id/reject` - Reject delivery
+- `POST /api/deliveries/:id/status` - Update status
+- `POST /api/deliveries/:id/proof` - Upload proof of delivery
+- `POST /api/deliveries/:id/assign` - Internal rider assignment
 
-### Expenses
-- `POST /api/expenses` - Create expense
-- `GET /api/expenses` - List expenses
-- `GET /api/expenses/summary` - Expense summary
-- `GET /api/expenses/:id` - Expense details
+### Settings
+- `GET /api/settings/coverage` - Get coverage zones
+- `PUT /api/settings/coverage` - Update coverage zones
+- `GET /api/settings/pricing` - Get pricing
+- `PUT /api/settings/pricing` - Update pricing
+- `GET /api/settings/capacity` - Get capacity
+- `PUT /api/settings/capacity` - Update capacity
 
 ### Notifications
 - `GET /api/notifications` - List notifications
@@ -144,58 +112,27 @@ Frontend runs on http://localhost:5173
 
 ### Dashboard & Stats
 - `GET /api/dashboard` - Dashboard stats
-- `GET /api/stats` - Rider performance stats
+- `GET /api/stats` - Carrier performance stats
 
-## Mobile-First Design
-
-The interface is optimized for mobile devices:
-- Large touch targets (44px minimum)
-- Readable text (16px base)
-- Clear status colors
-- Bottom navigation
-- Offline-capable components
+### Earnings
+- `GET /api/earnings` - Full earnings breakdown
+- `GET /api/earnings/pending` - Pending payments
 
 ## Status Colors
 
 | Status | Color |
 |--------|-------|
-| Assigned | Blue (#2563EB) |
-| In Transit | Orange (#F59E0B) |
-| Delivered | Green (#16A34A) |
-| Failed | Red (#DC2626) |
-
-## Project Structure
-
-```
-TrustDelivery-Rider/
-├── backend/
-│   ├── src/
-│   │   ├── config/        # Database config
-│   │   ├── handlers/      # API handlers
-│   │   ├── middleware/    # Auth middleware
-│   │   ├── models/        # Data models
-│   │   ├── repositories/  # Database operations
-│   │   ├── services/      # Business logic
-│   │   └── utils/         # Utilities
-│   ├── migrations/        # SQL migrations
-│   └── Cargo.toml
-├── frontend/
-│   ├── src/
-│   │   ├── api/           # API client
-│   │   ├── components/    # UI components
-│   │   ├── hooks/         # React hooks
-│   │   ├── layouts/       # Page layouts
-│   │   ├── pages/         # Page components
-│   │   └── types/         # TypeScript types
-│   ├── package.json
-│   └── tailwind.config.js
-└── README.md
-```
+| New Request | Yellow |
+| Accepted | Blue |
+| Picked Up | Purple |
+| In Transit | Orange |
+| Delivered | Green |
+| Failed | Red |
 
 ## Related Projects
 
-- **TrustDelivery-Merchant**: Merchant portal
-- **TrustDelivery-Admin**: Administrator portal
+- **TrustDelivery-Merchant**: Merchant portal for creating deliveries
+- **TrustDelivery-Admin**: Administrator portal for managing the platform
 
 ## License
 

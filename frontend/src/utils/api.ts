@@ -1,9 +1,9 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import type { 
-  LoginRequest, RegisterRequest, AuthResponse, Rider, UpdateProfileRequest, ChangePasswordRequest,
-  Delivery, DeliverySummary, VerifyOtpRequest, MarkFailedRequest, ConfirmCollectionRequest,
-  Expense, CreateExpenseRequest, ExpenseSummary,
-  Notification, RiderStats, DashboardStats
+  LoginRequest, AuthResponse, Carrier, UpdateProfileRequest, ChangePasswordRequest,
+  RegisterRequest,
+  Delivery, DeliverySummary, UpdateStatusRequest, ProofOfDeliveryRequest, InternalAssignmentRequest,
+  Notification, CarrierStats, Earnings
 } from '@/types';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
@@ -29,27 +29,30 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
-    // Don't redirect - we're using mock auth for development
+    if (error.response?.status === 401) {
+      localStorage.removeItem('token');
+      window.location.href = '/login';
+    }
     return Promise.reject(error);
   }
 );
 
 export const authApi = {
-  login: async (data: LoginRequest): Promise<AuthResponse> => {
-    const response = await api.post<AuthResponse>('/auth/login', data);
-    return response.data;
-  },
   register: async (data: RegisterRequest): Promise<AuthResponse> => {
     const response = await api.post<AuthResponse>('/auth/register', data);
     return response.data;
   },
-  getProfile: async (): Promise<Rider> => {
-    const response = await api.get<{ rider: Rider }>('/auth/profile');
-    return response.data.rider;
+  login: async (data: LoginRequest): Promise<AuthResponse> => {
+    const response = await api.post<AuthResponse>('/auth/login', data);
+    return response.data;
   },
-  updateProfile: async (data: UpdateProfileRequest): Promise<Rider> => {
-    const response = await api.put<{ rider: Rider }>('/auth/profile', data);
-    return response.data.rider;
+  getProfile: async (): Promise<Carrier> => {
+    const response = await api.get<{ carrier: Carrier }>('/auth/profile');
+    return response.data.carrier;
+  },
+  updateProfile: async (data: UpdateProfileRequest): Promise<Carrier> => {
+    const response = await api.put<{ carrier: Carrier }>('/auth/profile', data);
+    return response.data.carrier;
   },
   changePassword: async (data: ChangePasswordRequest): Promise<void> => {
     await api.put('/auth/password', data);
@@ -57,28 +60,41 @@ export const authApi = {
 };
 
 export const deliveryApi = {
+  getRequests: async (): Promise<Delivery[]> => {
+    const response = await api.get<{ deliveries: Delivery[] }>('/deliveries/requests');
+    return response.data.deliveries;
+  },
+  getActive: async (): Promise<Delivery[]> => {
+    const response = await api.get<{ deliveries: Delivery[] }>('/deliveries/active');
+    return response.data.deliveries;
+  },
   getSummary: async (): Promise<DeliverySummary> => {
     const response = await api.get<DeliverySummary>('/deliveries/summary');
     return response.data;
   },
-  getByStatus: async (status: string): Promise<Delivery[]> => {
-    const response = await api.get<{ deliveries: Delivery[] }>(`/deliveries/${status}`);
-    return response.data.deliveries;
-  },
   getById: async (id: string): Promise<Delivery> => {
-    const response = await api.get<{ delivery: Delivery }>(`/deliveries/detail/${id}`);
+    const response = await api.get<{ delivery: Delivery }>(`/deliveries/${id}`);
     return response.data.delivery;
   },
-  start: async (id: string): Promise<{ message: string; delivery: Delivery; otp: string }> => {
-    const response = await api.post<{ message: string; delivery: Delivery; otp: string }>(`/deliveries/start/${id}`);
+  accept: async (id: string): Promise<{ message: string; delivery: Delivery }> => {
+    const response = await api.post<{ message: string; delivery: Delivery }>(`/deliveries/${id}/accept`);
     return response.data;
   },
-  verifyOtp: async (data: VerifyOtpRequest): Promise<{ message: string; delivery: Delivery }> => {
-    const response = await api.post<{ message: string; delivery: Delivery }>('/deliveries/verify-otp', data);
+  reject: async (id: string, reason?: string): Promise<{ message: string; delivery: Delivery }> => {
+    const params = reason ? `?reason=${encodeURIComponent(reason)}` : '';
+    const response = await api.post<{ message: string; delivery: Delivery }>(`/deliveries/${id}/reject${params}`);
     return response.data;
   },
-  markFailed: async (data: MarkFailedRequest): Promise<{ message: string; delivery: Delivery }> => {
-    const response = await api.post<{ message: string; delivery: Delivery }>('/deliveries/mark-failed', data);
+  updateStatus: async (id: string, data: UpdateStatusRequest): Promise<{ message: string; delivery: Delivery }> => {
+    const response = await api.post<{ message: string; delivery: Delivery }>(`/deliveries/${id}/status`, data);
+    return response.data;
+  },
+  uploadProof: async (data: ProofOfDeliveryRequest): Promise<{ message: string; delivery: Delivery }> => {
+    const response = await api.post<{ message: string; delivery: Delivery }>('/deliveries/' + data.delivery_id + '/proof', data);
+    return response.data;
+  },
+  assignInternally: async (id: string, data: InternalAssignmentRequest): Promise<{ message: string; delivery: Delivery }> => {
+    const response = await api.post<{ message: string; delivery: Delivery }>(`/deliveries/${id}/assign`, data);
     return response.data;
   },
   getHistory: async (filter?: string): Promise<Delivery[]> => {
@@ -90,28 +106,43 @@ export const deliveryApi = {
     const response = await api.get<{ deliveries: Delivery[] }>(`/deliveries/search?q=${encodeURIComponent(query)}`);
     return response.data.deliveries;
   },
-  confirmCollection: async (data: ConfirmCollectionRequest): Promise<{ message: string; delivery: Delivery }> => {
-    const response = await api.post<{ message: string; delivery: Delivery }>('/deliveries/confirm-collection', data);
+};
+
+export const settingsApi = {
+  getCoverage: async (): Promise<string[]> => {
+    const response = await api.get<{ coverage_zones: string[] | null }>('/settings/coverage');
+    return response.data.coverage_zones || [];
+  },
+  updateCoverage: async (zones: string[]): Promise<Carrier> => {
+    const response = await api.put<{ carrier: Carrier }>('/settings/coverage', { coverage_zones: zones });
+    return response.data.carrier;
+  },
+  getPricing: async (): Promise<{ base_fee: number | null; price_per_km: number | null }> => {
+    const response = await api.get<{ base_fee: number | null; price_per_km: number | null }>('/settings/pricing');
     return response.data;
+  },
+  updatePricing: async (data: { base_fee?: number; price_per_km?: number }): Promise<Carrier> => {
+    const response = await api.put<{ carrier: Carrier }>('/settings/pricing', data);
+    return response.data.carrier;
+  },
+  getCapacity: async (): Promise<{ max_capacity: number | null; active_deliveries: number }> => {
+    const response = await api.get<{ max_capacity: number | null; active_deliveries: number }>('/settings/capacity');
+    return response.data;
+  },
+  updateCapacity: async (max_capacity: number): Promise<Carrier> => {
+    const response = await api.put<{ carrier: Carrier }>('/settings/capacity', { max_capacity });
+    return response.data.carrier;
   },
 };
 
-export const expenseApi = {
-  create: async (data: CreateExpenseRequest): Promise<Expense> => {
-    const response = await api.post<{ expense: Expense }>('/expenses', data);
-    return response.data.expense;
-  },
-  getAll: async (): Promise<Expense[]> => {
-    const response = await api.get<{ expenses: Expense[] }>('/expenses');
-    return response.data.expenses;
-  },
-  getById: async (id: string): Promise<Expense> => {
-    const response = await api.get<{ expense: Expense }>(`/expenses/${id}`);
-    return response.data.expense;
-  },
-  getSummary: async (): Promise<ExpenseSummary> => {
-    const response = await api.get<ExpenseSummary>('/expenses/summary');
+export const earningsApi = {
+  get: async (): Promise<Earnings> => {
+    const response = await api.get<Earnings>('/earnings');
     return response.data;
+  },
+  getPending: async (): Promise<number> => {
+    const response = await api.get<{ pending: number }>('/earnings/pending');
+    return response.data.pending;
   },
 };
 
@@ -133,12 +164,12 @@ export const notificationApi = {
 };
 
 export const dashboardApi = {
-  getStats: async (): Promise<DashboardStats> => {
-    const response = await api.get<DashboardStats>('/dashboard');
+  getStats: async (): Promise<DeliverySummary> => {
+    const response = await api.get<DeliverySummary>('/dashboard');
     return response.data;
   },
-  getRiderStats: async (): Promise<RiderStats> => {
-    const response = await api.get<RiderStats>('/stats');
+  getCarrierStats: async (): Promise<CarrierStats> => {
+    const response = await api.get<CarrierStats>('/stats');
     return response.data;
   },
 };

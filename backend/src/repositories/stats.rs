@@ -1,79 +1,86 @@
-use crate::models::RiderStats;
+use crate::models::CarrierStats;
 use uuid::Uuid;
 
 pub struct StatsRepository;
 
 impl StatsRepository {
-    pub async fn get_rider_stats(pool: &sqlx::postgres::PgPool, rider_id: Uuid) -> Result<RiderStats, sqlx::Error> {
+    pub async fn get_carrier_stats(pool: &sqlx::postgres::PgPool, carrier_id: Uuid) -> Result<CarrierStats, sqlx::Error> {
         let total_deliveries: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM deliveries WHERE COALESCE(assigned_rider_id, rider_id) = $1"
+            "SELECT COUNT(*) FROM deliveries WHERE assigned_carrier_id = $1"
         )
-        .bind(rider_id)
+        .bind(carrier_id)
         .fetch_one(pool)
         .await?;
-        
+
         let completed_deliveries: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM deliveries WHERE COALESCE(assigned_rider_id, rider_id) = $1 AND LOWER(status::text) = 'delivered'"
+            "SELECT COUNT(*) FROM deliveries WHERE assigned_carrier_id = $1 AND LOWER(status::text) = 'delivered'"
         )
-        .bind(rider_id)
+        .bind(carrier_id)
         .fetch_one(pool)
         .await?;
-        
+
         let failed_deliveries: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM deliveries WHERE COALESCE(assigned_rider_id, rider_id) = $1 AND LOWER(status::text) = 'failed'"
+            "SELECT COUNT(*) FROM deliveries WHERE assigned_carrier_id = $1 AND LOWER(status::text) = 'failed'"
         )
-        .bind(rider_id)
+        .bind(carrier_id)
         .fetch_one(pool)
         .await?;
-        
+
         let success_rate = if total_deliveries > 0 {
             (completed_deliveries as f64 / total_deliveries as f64) * 100.0
         } else {
             0.0
         };
-        
-        let total_earnings: i64 = sqlx::query_scalar(
-            "SELECT COALESCE(SUM(COALESCE(delivery_cost, delivery_fee, 0)), 0)::bigint FROM deliveries WHERE COALESCE(assigned_rider_id, rider_id) = $1 AND LOWER(status::text) = 'delivered'"
-        )
-        .bind(rider_id)
-        .fetch_one(pool)
-        .await?;
-        
-        let monthly_earnings: i64 = sqlx::query_scalar(
-            r#"
-            SELECT COALESCE(SUM(COALESCE(delivery_cost, delivery_fee, 0)), 0)::bigint FROM deliveries 
-            WHERE COALESCE(assigned_rider_id, rider_id) = $1 AND LOWER(status::text) = 'delivered' 
-            AND COALESCE(delivered_at, completed_at) >= NOW() - INTERVAL '30 days'
-            "#
-        )
-        .bind(rider_id)
-        .fetch_one(pool)
-        .await?;
-        
-        let days_active: i64 = sqlx::query_scalar(
-            r#"
-            SELECT COUNT(DISTINCT DATE(COALESCE(delivered_at, completed_at))) FROM deliveries 
-            WHERE COALESCE(assigned_rider_id, rider_id) = $1 AND LOWER(status::text) = 'delivered'
-            "#
-        )
-        .bind(rider_id)
-        .fetch_one(pool)
-        .await?;
-        
-        let average_deliveries_per_day = if days_active > 0 {
-            completed_deliveries as f64 / days_active as f64
+
+        let failed_deliveries_percentage = if total_deliveries > 0 {
+            (failed_deliveries as f64 / total_deliveries as f64) * 100.0
         } else {
             0.0
         };
-        
-        Ok(RiderStats {
+
+        let total_earnings: i64 = sqlx::query_scalar(
+            "SELECT COALESCE(SUM(COALESCE(delivery_cost, delivery_fee, 0)), 0)::bigint FROM deliveries WHERE assigned_carrier_id = $1 AND LOWER(status::text) = 'delivered'"
+        )
+        .bind(carrier_id)
+        .fetch_one(pool)
+        .await?;
+
+        let monthly_earnings: i64 = sqlx::query_scalar(
+            r#"
+            SELECT COALESCE(SUM(COALESCE(delivery_cost, delivery_fee, 0)), 0)::bigint FROM deliveries 
+            WHERE assigned_carrier_id = $1 AND LOWER(status::text) = 'delivered' 
+            AND COALESCE(delivered_at, completed_at) >= NOW() - INTERVAL '30 days'
+            "#
+        )
+        .bind(carrier_id)
+        .fetch_one(pool)
+        .await?;
+
+        let avg_delivery_time: Option<f64> = sqlx::query_scalar(
+            r#"
+            SELECT EXTRACT(EPOCH FROM (COALESCE(delivered_at, completed_at) - assigned_at))/60.0 AS avg_minutes
+            FROM deliveries 
+            WHERE assigned_carrier_id = $1 
+            AND LOWER(status::text) = 'delivered'
+            AND assigned_at IS NOT NULL
+            AND COALESCE(delivered_at, completed_at) IS NOT NULL
+            "#
+        )
+        .bind(carrier_id)
+        .fetch_optional(pool)
+        .await?;
+
+        let average_delivery_time_minutes = avg_delivery_time.unwrap_or(0.0);
+
+        Ok(CarrierStats {
             total_deliveries,
             completed_deliveries,
             failed_deliveries,
             success_rate,
             total_earnings,
             monthly_earnings,
-            average_deliveries_per_day,
+            average_delivery_time_minutes,
+            failed_deliveries_percentage,
         })
     }
 }

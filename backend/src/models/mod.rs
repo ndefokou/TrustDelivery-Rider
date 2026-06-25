@@ -1,11 +1,9 @@
-pub mod rider;
+pub mod carrier;
 pub mod delivery;
-pub mod expense;
 pub mod notification;
 pub mod stats;
 
-pub use rider::*;
+pub use carrier::*;
 pub use delivery::*;
-pub use expense::*;
 pub use notification::*;
-pub use stats::{DashboardStats, RiderStats};
+pub use stats::{CarrierStats, Earnings};

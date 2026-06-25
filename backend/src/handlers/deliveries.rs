@@ -3,48 +3,38 @@ use serde_json::json;
 use crate::config::DbPool;
 use crate::models::*;
 use crate::repositories::DeliveryRepository;
-use crate::middleware::auth::AuthenticatedRider;
+use crate::middleware::auth::AuthenticatedCarrier;
 
-pub async fn get_deliveries(
+pub async fn get_requests(
     pool: web::Data<DbPool>,
-    auth: AuthenticatedRider,
-    path: web::Path<String>,
+    auth: AuthenticatedCarrier,
 ) -> HttpResponse {
-    let status = path.into_inner();
-    log::debug!("get_deliveries called with status: {}, rider_id: {}", status, auth.rider_id);
-    
-    let result = match status.as_str() {
-        "assigned" => DeliveryRepository::find_assigned_by_rider(&pool, auth.rider_id).await,
-        "in-transit" => DeliveryRepository::find_in_transit_by_rider(&pool, auth.rider_id).await,
-        "delivered" => DeliveryRepository::find_delivered_by_rider(&pool, auth.rider_id).await,
-        "failed" => DeliveryRepository::find_failed_by_rider(&pool, auth.rider_id).await,
-        _ => {
-            return HttpResponse::BadRequest()
-                .json(json!({ "error": "Invalid status. Use: assigned, in-transit, delivered, or failed" }));
-        }
-    };
-    
-    match result {
-        Ok(deliveries) => {
-            log::debug!("Successfully retrieved {} deliveries", deliveries.len());
-            HttpResponse::Ok().json(json!({ "deliveries": deliveries }))
-        }
-        Err(e) => {
-            log::error!("Database error in get_deliveries: {}", e);
-            HttpResponse::InternalServerError()
-                .json(json!({ "error": format!("Database error: {}", e) }))
-        }
+    match DeliveryRepository::find_new_requests(&pool, auth.carrier_id).await {
+        Ok(deliveries) => HttpResponse::Ok().json(json!({ "deliveries": deliveries })),
+        Err(e) => HttpResponse::InternalServerError()
+            .json(json!({ "error": format!("Database error: {}", e) })),
+    }
+}
+
+pub async fn get_active(
+    pool: web::Data<DbPool>,
+    auth: AuthenticatedCarrier,
+) -> HttpResponse {
+    match DeliveryRepository::find_active_by_carrier(&pool, auth.carrier_id).await {
+        Ok(deliveries) => HttpResponse::Ok().json(json!({ "deliveries": deliveries })),
+        Err(e) => HttpResponse::InternalServerError()
+            .json(json!({ "error": format!("Database error: {}", e) })),
     }
 }
 
 pub async fn get_delivery(
     pool: web::Data<DbPool>,
-    auth: AuthenticatedRider,
+    auth: AuthenticatedCarrier,
     path: web::Path<uuid::Uuid>,
 ) -> HttpResponse {
     let delivery_id = path.into_inner();
     
-    match DeliveryRepository::find_by_id_and_rider(&pool, delivery_id, auth.rider_id).await {
+    match DeliveryRepository::find_by_id_and_carrier(&pool, delivery_id, auth.carrier_id).await {
         Ok(Some(delivery)) => HttpResponse::Ok().json(json!({ "delivery": delivery })),
         Ok(None) => HttpResponse::NotFound()
             .json(json!({ "error": "Delivery not found" })),
@@ -55,103 +45,71 @@ pub async fn get_delivery(
 
 pub async fn get_summary(
     pool: web::Data<DbPool>,
-    auth: AuthenticatedRider,
+    auth: AuthenticatedCarrier,
 ) -> HttpResponse {
-    match DeliveryRepository::get_summary(&pool, auth.rider_id).await {
+    match DeliveryRepository::get_dashboard_summary(&pool, auth.carrier_id).await {
         Ok(summary) => HttpResponse::Ok().json(summary),
         Err(e) => HttpResponse::InternalServerError()
             .json(json!({ "error": format!("Database error: {}", e) })),
     }
 }
 
-pub async fn start_delivery(
+pub async fn accept_delivery(
     pool: web::Data<DbPool>,
-    auth: AuthenticatedRider,
+    auth: AuthenticatedCarrier,
     path: web::Path<uuid::Uuid>,
 ) -> HttpResponse {
     let delivery_id = path.into_inner();
     
-    match DeliveryRepository::find_by_id_and_rider(&pool, delivery_id, auth.rider_id).await {
-        Ok(Some(delivery)) => {
-            if delivery.status != "assigned" {
-                return HttpResponse::BadRequest()
-                    .json(json!({ "error": "Delivery is not in assigned status" }));
-            }
-            
-            match DeliveryRepository::start_delivery(&pool, delivery_id, auth.rider_id).await {
-                Ok(updated) => {
-                    HttpResponse::Ok().json(json!({
-                        "message": "Delivery started successfully",
-                        "delivery": updated
-                    }))
-                }
-                Err(e) => HttpResponse::InternalServerError()
-                    .json(json!({ "error": format!("Database error: {}", e) })),
-            }
-        }
-        Ok(None) => HttpResponse::NotFound()
-            .json(json!({ "error": "Delivery not found" })),
+    match DeliveryRepository::accept_delivery(&pool, delivery_id, auth.carrier_id).await {
+        Ok(delivery) => HttpResponse::Ok().json(json!({
+            "message": "Delivery accepted successfully",
+            "delivery": delivery
+        })),
         Err(e) => HttpResponse::InternalServerError()
             .json(json!({ "error": format!("Database error: {}", e) })),
     }
 }
 
-pub async fn verify_otp(
+pub async fn reject_delivery(
     pool: web::Data<DbPool>,
-    auth: AuthenticatedRider,
-    req: web::Json<VerifyOtpRequest>,
+    _auth: AuthenticatedCarrier,
+    path: web::Path<uuid::Uuid>,
+    query: web::Query<std::collections::HashMap<String, String>>,
 ) -> HttpResponse {
-    match DeliveryRepository::find_by_id_and_rider(&pool, req.delivery_id, auth.rider_id).await {
-        Ok(Some(delivery)) => {
-            if delivery.status != "in_transit" {
-                return HttpResponse::BadRequest()
-                    .json(json!({ "error": "Delivery is not inin_transit status" }));
-            }
-            
-            match DeliveryRepository::verify_otp(&pool, req.delivery_id, &req.otp_code).await {
-                Ok(true) => {
-                    match DeliveryRepository::complete_delivery(&pool, req.delivery_id).await {
-                        Ok(updated) => HttpResponse::Ok().json(json!({
-                            "message": "Delivery completed successfully",
-                            "delivery": updated
-                        })),
-                        Err(e) => HttpResponse::InternalServerError()
-                            .json(json!({ "error": format!("Database error: {}", e) })),
-                    }
-                }
-                Ok(false) => HttpResponse::BadRequest()
-                    .json(json!({ "error": "Invalid OTP code" })),
-                Err(e) => HttpResponse::InternalServerError()
-                    .json(json!({ "error": format!("Database error: {}", e) })),
-            }
-        }
-        Ok(None) => HttpResponse::NotFound()
-            .json(json!({ "error": "Delivery not found" })),
+    let delivery_id = path.into_inner();
+    let reason = query.get("reason").map(|s| s.as_str());
+    
+    match DeliveryRepository::reject_delivery(&pool, delivery_id, reason).await {
+        Ok(delivery) => HttpResponse::Ok().json(json!({
+            "message": "Delivery rejected",
+            "delivery": delivery
+        })),
         Err(e) => HttpResponse::InternalServerError()
             .json(json!({ "error": format!("Database error: {}", e) })),
     }
 }
 
-pub async fn mark_failed(
+pub async fn update_status(
     pool: web::Data<DbPool>,
-    auth: AuthenticatedRider,
-    req: web::Json<MarkFailedRequest>,
+    auth: AuthenticatedCarrier,
+    path: web::Path<uuid::Uuid>,
+    req: web::Json<UpdateStatusRequest>,
 ) -> HttpResponse {
-    match DeliveryRepository::find_by_id_and_rider(&pool, req.delivery_id, auth.rider_id).await {
-        Ok(Some(delivery)) => {
-            if delivery.status != "assigned" && delivery.status != "in_transit" {
-                return HttpResponse::BadRequest()
-                    .json(json!({ "error": "Delivery cannot be marked as failed" }));
-            }
-            
-            match DeliveryRepository::mark_failed(
-                &pool, 
-                req.delivery_id, 
-                &req.failure_reason, 
-                req.failure_notes.as_deref()
-            ).await {
+    let delivery_id = path.into_inner();
+    
+    let valid_statuses = ["picked_up", "in_transit", "delivered", "failed"];
+    if !valid_statuses.contains(&req.status.as_str()) {
+        return HttpResponse::BadRequest()
+            .json(json!({ "error": "Invalid status. Use: picked_up, in_transit, delivered, or failed" }));
+    }
+    
+    match DeliveryRepository::find_by_id_and_carrier(&pool, delivery_id, auth.carrier_id).await {
+        Ok(Some(_delivery)) => {
+            let failure_reason = if req.status == "failed" { req.failure_reason.as_deref() } else { None };
+            match DeliveryRepository::update_status(&pool, delivery_id, &req.status, failure_reason).await {
                 Ok(updated) => HttpResponse::Ok().json(json!({
-                    "message": "Delivery marked as failed",
+                    "message": "Status updated successfully",
                     "delivery": updated
                 })),
                 Err(e) => HttpResponse::InternalServerError()
@@ -160,6 +118,47 @@ pub async fn mark_failed(
         }
         Ok(None) => HttpResponse::NotFound()
             .json(json!({ "error": "Delivery not found" })),
+        Err(e) => HttpResponse::InternalServerError()
+            .json(json!({ "error": format!("Database error: {}", e) })),
+    }
+}
+
+pub async fn upload_proof(
+    pool: web::Data<DbPool>,
+    auth: AuthenticatedCarrier,
+    req: web::Json<ProofOfDeliveryRequest>,
+) -> HttpResponse {
+    match DeliveryRepository::find_by_id_and_carrier(&pool, req.delivery_id, auth.carrier_id).await {
+        Ok(Some(_)) => {
+            match DeliveryRepository::upload_proof(&pool, req.delivery_id, &req.into_inner()).await {
+                Ok(delivery) => HttpResponse::Ok().json(json!({
+                    "message": "Proof of delivery uploaded",
+                    "delivery": delivery
+                })),
+                Err(e) => HttpResponse::InternalServerError()
+                    .json(json!({ "error": format!("Database error: {}", e) })),
+            }
+        }
+        Ok(None) => HttpResponse::NotFound()
+            .json(json!({ "error": "Delivery not found" })),
+        Err(e) => HttpResponse::InternalServerError()
+            .json(json!({ "error": format!("Database error: {}", e) })),
+    }
+}
+
+pub async fn assign_internally(
+    pool: web::Data<DbPool>,
+    _auth: AuthenticatedCarrier,
+    path: web::Path<uuid::Uuid>,
+    req: web::Json<InternalAssignmentRequest>,
+) -> HttpResponse {
+    let delivery_id = path.into_inner();
+    
+    match DeliveryRepository::assign_internally(&pool, delivery_id, &req.assigned_to).await {
+        Ok(delivery) => HttpResponse::Ok().json(json!({
+            "message": "Internal assignment updated",
+            "delivery": delivery
+        })),
         Err(e) => HttpResponse::InternalServerError()
             .json(json!({ "error": format!("Database error: {}", e) })),
     }
@@ -167,49 +166,13 @@ pub async fn mark_failed(
 
 pub async fn get_history(
     pool: web::Data<DbPool>,
-    auth: AuthenticatedRider,
+    auth: AuthenticatedCarrier,
     query: web::Query<std::collections::HashMap<String, String>>,
 ) -> HttpResponse {
     let filter = query.get("filter").map(|s| s.as_str()).unwrap_or("all");
     
-    match DeliveryRepository::get_history(&pool, auth.rider_id, filter).await {
+    match DeliveryRepository::get_history(&pool, auth.carrier_id, filter).await {
         Ok(deliveries) => HttpResponse::Ok().json(json!({ "deliveries": deliveries })),
-        Err(e) => HttpResponse::InternalServerError()
-            .json(json!({ "error": format!("Database error: {}", e) })),
-    }
-}
-
-pub async fn confirm_collection(
-    pool: web::Data<DbPool>,
-    auth: AuthenticatedRider,
-    req: web::Json<ConfirmCollectionRequest>,
-) -> HttpResponse {
-    match DeliveryRepository::find_by_id_and_rider(&pool, req.delivery_id, auth.rider_id).await {
-        Ok(Some(delivery)) => {
-            if delivery.status != "delivered" {
-                return HttpResponse::BadRequest()
-                    .json(json!({ "error": "Delivery must be completed before confirming collection" }));
-            }
-            
-            let amount = req.amount_collected.unwrap_or(0);
-            
-            match DeliveryRepository::confirm_collection(
-                &pool, 
-                req.delivery_id, 
-                req.collected,
-                amount,
-                req.rider_notes.as_deref()
-            ).await {
-                Ok(updated) => HttpResponse::Ok().json(json!({
-                    "message": "Collection confirmed",
-                    "delivery": updated
-                })),
-                Err(e) => HttpResponse::InternalServerError()
-                    .json(json!({ "error": format!("Database error: {}", e) })),
-            }
-        }
-        Ok(None) => HttpResponse::NotFound()
-            .json(json!({ "error": "Delivery not found" })),
         Err(e) => HttpResponse::InternalServerError()
             .json(json!({ "error": format!("Database error: {}", e) })),
     }
@@ -217,12 +180,12 @@ pub async fn confirm_collection(
 
 pub async fn search_deliveries(
     pool: web::Data<DbPool>,
-    auth: AuthenticatedRider,
+    auth: AuthenticatedCarrier,
     query: web::Query<std::collections::HashMap<String, String>>,
 ) -> HttpResponse {
     let search_query = query.get("q").map(|s| s.as_str()).unwrap_or("");
     
-    match DeliveryRepository::search(&pool, auth.rider_id, search_query).await {
+    match DeliveryRepository::search(&pool, auth.carrier_id, search_query).await {
         Ok(deliveries) => HttpResponse::Ok().json(json!({ "deliveries": deliveries })),
         Err(e) => HttpResponse::InternalServerError()
             .json(json!({ "error": format!("Database error: {}", e) })),

@@ -5,18 +5,21 @@ import { AuthProvider, useAuth } from '@/hooks';
 import { AppLayout } from '@/layouts';
 import {
   DashboardPage,
-  DeliveriesPage,
+  RequestsPage,
+  ActiveDeliveriesPage,
   DeliveryDetailPage,
-  HistoryPage,
-  ExpensesPage,
-  NewExpensePage,
+  CoverageZonesPage,
+  CapacityPage,
+  PricingPage,
+  PerformancePage,
+  EarningsPage,
   NotificationsPage,
   ProfilePage,
-  StatsPage,
-  SettingsPage,
   EditProfilePage,
+  SettingsPage,
 } from '@/pages';
-import { LoginPage, RegisterPage, VerifyOTPPage, MarkFailedPage } from '@/pages/Auth';
+import { LoginPage } from '@/pages/Auth';
+import { RegisterPage } from '@/pages/Auth';
 import { ReactNode } from 'react';
 
 const queryClient = new QueryClient({
@@ -63,18 +66,17 @@ const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <DashboardPage /> },
-      { path: 'deliveries', element: <DeliveriesPage /> },
+      { path: 'requests', element: <RequestsPage /> },
+      { path: 'deliveries/active', element: <ActiveDeliveriesPage /> },
       { path: 'deliveries/:id', element: <DeliveryDetailPage /> },
-      { path: 'deliveries/:id/verify', element: <VerifyOTPPage /> },
-      { path: 'deliveries/:id/fail', element: <MarkFailedPage /> },
-      { path: 'expenses', element: <ExpensesPage /> },
-      { path: 'expenses/new', element: <NewExpensePage /> },
-      { path: 'history', element: <HistoryPage /> },
-      { path: 'history/:id', element: <DeliveryDetailPage /> },
+      { path: 'coverage', element: <CoverageZonesPage /> },
+      { path: 'capacity', element: <CapacityPage /> },
+      { path: 'pricing', element: <PricingPage /> },
+      { path: 'performance', element: <PerformancePage /> },
+      { path: 'earnings', element: <EarningsPage /> },
       { path: 'notifications', element: <NotificationsPage /> },
       { path: 'profile', element: <ProfilePage /> },
       { path: 'profile/edit', element: <EditProfilePage /> },
-      { path: 'profile/stats', element: <StatsPage /> },
       { path: 'settings', element: <SettingsPage /> },
     ],
   },

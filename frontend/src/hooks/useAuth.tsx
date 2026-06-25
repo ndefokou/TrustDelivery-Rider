@@ -1,32 +1,35 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { authApi } from '@/utils/api';
-import type { Rider, RegisterRequest } from '@/types';
+import type { Carrier } from '@/types';
 
 interface AuthContextType {
-  rider: Rider | null;
+  carrier: Carrier | null;
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (data: RegisterRequest) => Promise<void>;
+  setAuthData: (token: string, carrier: Carrier) => void;
   logout: () => void;
   refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const MOCK_RIDER: Rider = {
+const MOCK_CARRIER: Carrier = {
   id: 'cda6730b-9d95-4c5c-9111-50f8d606a427',
-  full_name: 'Test Rider',
+  company_name: 'FastExpress',
   phone: '+237699999999',
-  email: 'test@trustdelivery.com',
-  national_id: null,
-  motorbike_brand: null,
-  motorbike_model: null,
-  motorbike_plate: null,
-  emergency_contact_name: null,
-  emergency_contact_phone: null,
-  profile_photo_url: null,
+  email: 'fastexpress@trustdelivery.com',
+  address: 'Bastos, Yaoundé',
+  coverage_zones: ['Bastos', 'Melen', 'Odza', 'Emana'],
+  max_capacity: 200,
+  base_fee: 1500,
+  price_per_km: 200,
+  performance_score: 97.5,
+  total_deliveries: 500,
+  completed_deliveries: 485,
+  failed_deliveries: 15,
+  total_revenue: 1350000,
   is_active: true,
   is_verified: true,
 };
@@ -34,7 +37,7 @@ const MOCK_RIDER: Rider = {
 const DEV_MODE = import.meta.env.VITE_DEV_MODE === 'true' || import.meta.env.MODE === 'development';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [rider, setRider] = useState<Rider | null>(null);
+  const [carrier, setCarrier] = useState<Carrier | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -44,7 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (DEV_MODE && !storedToken) {
       const mockToken = 'mock-token-for-development';
       localStorage.setItem('token', mockToken);
-      setRider(MOCK_RIDER);
+      setCarrier(MOCK_CARRIER);
       setToken(mockToken);
       setIsLoading(false);
       return;
@@ -54,12 +57,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setToken(storedToken);
       authApi.getProfile()
         .then((profile) => {
-          setRider(profile);
+          setCarrier(profile);
         })
         .catch((error) => {
           console.error('Failed to fetch profile:', error);
           if (DEV_MODE) {
-            setRider(MOCK_RIDER);
+            setCarrier(MOCK_CARRIER);
           }
         })
         .finally(() => {
@@ -74,30 +77,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const response = await authApi.login({ email, password });
     localStorage.setItem('token', response.token);
     setToken(response.token);
-    setRider(response.rider);
+    setCarrier(response.carrier);
   };
 
-  const register = async (data: RegisterRequest) => {
-    const response = await authApi.register(data);
-    localStorage.setItem('token', response.token);
-    setToken(response.token);
-    setRider(response.rider);
+  const setAuthData = (newToken: string, newCarrier: Carrier) => {
+    localStorage.setItem('token', newToken);
+    setToken(newToken);
+    setCarrier(newCarrier);
   };
 
   const logout = () => {
     localStorage.removeItem('token');
     setToken(null);
-    setRider(null);
+    setCarrier(null);
   };
 
   const refreshProfile = async () => {
     if (DEV_MODE && token?.startsWith('mock-')) {
-      setRider(MOCK_RIDER);
+      setCarrier(MOCK_CARRIER);
       return;
     }
     try {
       const profile = await authApi.getProfile();
-      setRider(profile);
+      setCarrier(profile);
     } catch (error) {
       console.error('Failed to refresh profile:', error);
     }
@@ -106,12 +108,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider
       value={{
-        rider,
+        carrier,
         token,
-        isAuthenticated: !!token && !!rider,
+        isAuthenticated: !!token && !!carrier,
         isLoading,
         login,
-        register,
+        setAuthData,
         logout,
         refreshProfile,
       }}

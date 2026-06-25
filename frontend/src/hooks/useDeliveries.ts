@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { deliveryApi } from '@/utils/api';
 import type { Delivery, DeliverySummary } from '@/types';
 
-export function useDeliveries(status: string) {
+export function useDeliveryRequests() {
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -11,14 +11,39 @@ export function useDeliveries(status: string) {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await deliveryApi.getByStatus(status);
+      const data = await deliveryApi.getRequests();
       setDeliveries(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch deliveries');
+      setError(err instanceof Error ? err.message : 'Failed to fetch delivery requests');
     } finally {
       setIsLoading(false);
     }
-  }, [status]);
+  }, []);
+
+  useEffect(() => {
+    fetchDeliveries();
+  }, [fetchDeliveries]);
+
+  return { deliveries, isLoading, error, refetch: fetchDeliveries };
+}
+
+export function useActiveDeliveries() {
+  const [deliveries, setDeliveries] = useState<Delivery[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchDeliveries = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await deliveryApi.getActive();
+      setDeliveries(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch active deliveries');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     fetchDeliveries();
@@ -57,28 +82,53 @@ export function useDelivery(id: string | null) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const fetchDelivery = useCallback(async () => {
     if (!id) {
       setDelivery(null);
       setIsLoading(false);
       return;
     }
 
-    const fetchDelivery = async () => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const data = await deliveryApi.getById(id);
-        setDelivery(data);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to fetch delivery');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchDelivery();
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await deliveryApi.getById(id);
+      setDelivery(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch delivery');
+    } finally {
+      setIsLoading(false);
+    }
   }, [id]);
 
-  return { delivery, isLoading, error };
+  useEffect(() => {
+    fetchDelivery();
+  }, [fetchDelivery]);
+
+  return { delivery, isLoading, error, refetch: fetchDelivery };
+}
+
+export function useHistory(filter?: string) {
+  const [deliveries, setDeliveries] = useState<Delivery[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchHistory = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await deliveryApi.getHistory(filter);
+      setDeliveries(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch history');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [filter]);
+
+  useEffect(() => {
+    fetchHistory();
+  }, [fetchHistory]);
+
+  return { deliveries, isLoading, error, refetch: fetchHistory };
 }

@@ -1,246 +1,110 @@
-import { useState, useEffect } from 'react';
-import { User, Bike, Phone, CreditCard, AlertTriangle, ChevronRight, TrendingUp } from 'lucide-react';
-import { Card, Badge } from '@/components';
 import { useAuth } from '@/hooks';
-import { dashboardApi } from '@/utils/api';
 import { formatCurrency } from '@/utils/format';
-import type { RiderStats } from '@/types';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 export function ProfilePage() {
-  const { rider } = useAuth();
-  const navigate = useNavigate();
-  const [stats, setStats] = useState<RiderStats | null>(null);
-
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const data = await dashboardApi.getRiderStats();
-        setStats(data);
-      } catch (error) {
-        console.error('Failed to fetch stats:', error);
-      }
-    };
-    fetchStats();
-  }, []);
-
-  const menuItems = [
-    { icon: User, label: 'Edit Profile', to: '/profile/edit' },
-    { icon: CreditCard, label: 'Change Password', to: '/profile/password' },
-    { icon: Bike, label: 'Motorbike Info', to: '/profile/motorbike' },
-    { icon: AlertTriangle, label: 'Emergency Contact', to: '/profile/emergency' },
-    { icon: TrendingUp, label: 'Statistics', to: '/profile/stats' },
-  ];
+  const { carrier } = useAuth();
 
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-bold text-gray-900">Profile</h2>
-
-      <Card className="text-center">
-        <div className="flex justify-center mb-4">
-          {rider?.profile_photo_url ? (
-            <img
-              src={rider.profile_photo_url}
-              alt={rider.full_name}
-              className="w-20 h-20 rounded-full border-4 border-primary-100"
-            />
-          ) : (
-            <div className="w-20 h-20 rounded-full bg-primary-100 flex items-center justify-center border-4 border-primary-50">
-              <User className="w-10 h-10 text-primary-600" />
-            </div>
-          )}
-        </div>
-        <h3 className="text-lg font-semibold text-gray-900">{rider?.full_name}</h3>
-        <p className="text-gray-500">{rider?.phone}</p>
-        <div className="mt-3">
-          <Badge variant={rider?.is_verified ? 'success' : 'warning'}>
-            {rider?.is_verified ? 'Verified' : 'Not Verified'}
-          </Badge>
-        </div>
-      </Card>
-
-      <Card>
-        <h3 className="font-semibold text-gray-900 mb-4">Personal Information</h3>
-        <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center">
-              <Phone className="w-4 h-4 text-primary-600" />
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Phone</p>
-              <p className="font-medium">{rider?.phone}</p>
-            </div>
-          </div>
-          {rider?.email && (
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center">
-                <CreditCard className="w-4 h-4 text-primary-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-500">Email</p>
-                <p className="font-medium">{rider.email}</p>
-              </div>
-            </div>
-          )}
-          {rider?.national_id && (
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center">
-                <CreditCard className="w-4 h-4 text-primary-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-500">ID Number</p>
-                <p className="font-medium">{rider.national_id}</p>
-              </div>
-            </div>
-          )}
-        </div>
-      </Card>
-
-      {rider?.motorbike_brand && (
-        <Card>
-          <h3 className="font-semibold text-gray-900 mb-4">Motorbike Information</h3>
-          <div className="space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 bg-warning-50 rounded-lg flex items-center justify-center">
-                <Bike className="w-4 h-4 text-warning-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-500">Brand & Model</p>
-                <p className="font-medium">
-                  {rider.motorbike_brand} {rider.motorbike_model}
-                </p>
-              </div>
-            </div>
-            {rider.motorbike_plate && (
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-warning-50 rounded-lg flex items-center justify-center">
-                  <Bike className="w-4 h-4 text-warning-600" />
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">Plate Number</p>
-                  <p className="font-medium">{rider.motorbike_plate}</p>
-                </div>
-              </div>
-            )}
-          </div>
-        </Card>
-      )}
-
-      <Card>
-        <h3 className="font-semibold text-gray-900 mb-4">Statistics</h3>
-        <div className="grid grid-cols-2 gap-4">
-          <div className="text-center p-3 bg-primary-50 rounded-xl">
-            <p className="text-2xl font-bold text-primary-600">{stats?.total_deliveries || 0}</p>
-            <p className="text-sm text-gray-600">Total Deliveries</p>
-          </div>
-          <div className="text-center p-3 bg-success-50 rounded-xl">
-            <p className="text-2xl font-bold text-success-600">{stats?.success_rate?.toFixed(0) || 0}%</p>
-            <p className="text-sm text-gray-600">Success Rate</p>
-          </div>
-          <div className="text-center p-3 bg-warning-50 rounded-xl">
-            <p className="text-2xl font-bold text-warning-600">{formatCurrency(stats?.monthly_earnings || 0)}</p>
-            <p className="text-sm text-gray-600">Monthly Earnings</p>
-          </div>
-          <div className="text-center p-3 bg-gray-50 rounded-xl">
-            <p className="text-2xl font-bold text-gray-700">{stats?.average_deliveries_per_day?.toFixed(1) || 0}</p>
-            <p className="text-sm text-gray-600">Avg. per Day</p>
-          </div>
-        </div>
-      </Card>
-
-      <Card padding="none">
-        <div className="divide-y divide-gray-100">
-          {menuItems.map((item) => (
-            <button
-              key={item.to}
-              onClick={() => navigate(item.to)}
-              className="w-full flex items-center justify-between p-4 hover:bg-gray-50 active:bg-gray-100 transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center">
-                  <item.icon className="w-4 h-4 text-gray-600" />
-                </div>
-                <span className="font-medium text-gray-900">{item.label}</span>
-              </div>
-              <ChevronRight className="w-5 h-5 text-gray-400" />
-            </button>
-          ))}
-        </div>
-      </Card>
-    </div>
-  );
-}
-
-export function StatsPage() {
-  const [stats, setStats] = useState<RiderStats | null>(null);
-  
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const data = await dashboardApi.getRiderStats();
-        setStats(data);
-      } catch (error) {
-        console.error('Failed to fetch stats:', error);
-      }
-    };
-    fetchStats();
-  }, []);
-
-  const successRate = stats?.success_rate || 0;
-
-  return (
-    <div className="space-y-4">
-      <h2 className="text-xl font-bold text-gray-900">Statistics</h2>
-
-      <Card className="bg-gradient-to-r from-primary-600 to-primary-700 text-white">
-        <p className="text-primary-100 text-sm">Total Earnings</p>
-        <p className="text-3xl font-bold mt-1">{formatCurrency(stats?.total_earnings || 0)}</p>
-      </Card>
-
-      <div className="grid grid-cols-2 gap-3">
-        <Card>
-          <p className="text-sm text-gray-500">Total Deliveries</p>
-          <p className="text-2xl font-bold text-gray-900">{stats?.total_deliveries || 0}</p>
-        </Card>
-        <Card>
-          <p className="text-sm text-gray-500">Completed</p>
-          <p className="text-2xl font-bold text-success-600">{stats?.completed_deliveries || 0}</p>
-        </Card>
-        <Card>
-          <p className="text-sm text-gray-500">Failed</p>
-          <p className="text-2xl font-bold text-danger-600">{stats?.failed_deliveries || 0}</p>
-        </Card>
-        <Card>
-          <p className="text-sm text-gray-500">Avg. per Day</p>
-          <p className="text-2xl font-bold text-gray-900">
-            {stats?.average_deliveries_per_day?.toFixed(1) || 0}
-          </p>
-        </Card>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-gray-900">Profile</h1>
+        <Link
+          to="/profile/edit"
+          className="text-sm text-primary-600 hover:text-primary-700 font-medium"
+        >
+          Edit
+        </Link>
       </div>
 
-      <Card>
-        <h3 className="font-semibold text-gray-900 mb-4">Success Rate</h3>
-        <div className="space-y-2">
-          <div className="flex justify-between text-sm">
-            <span className="text-gray-500">Progress</span>
-            <span className="font-medium">{successRate.toFixed(0)}%</span>
+      <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-4">
+        <div className="text-center mb-4">
+          <div className="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-3">
+            <span className="text-2xl font-bold text-primary-600">
+              {carrier?.company_name?.charAt(0) || 'C'}
+            </span>
           </div>
-          <div className="h-3 bg-gray-100 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-success-500 rounded-full transition-all duration-500"
-              style={{ width: `${Math.min(successRate, 100)}%` }}
-            />
+          <h2 className="text-lg font-semibold text-gray-900">{carrier?.company_name}</h2>
+          <p className="text-sm text-gray-500">{carrier?.email}</p>
+          <span className={`inline-block mt-1 px-2 py-0.5 text-xs font-medium rounded-full ${
+            carrier?.is_active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+          }`}>
+            {carrier?.is_active ? 'Active' : 'Inactive'}
+          </span>
+        </div>
+
+        <div className="space-y-3 text-sm">
+          <div className="flex justify-between">
+            <span className="text-gray-500">Phone</span>
+            <span className="text-gray-900">{carrier?.phone}</span>
+          </div>
+          {carrier?.address && (
+            <div className="flex justify-between">
+              <span className="text-gray-500">Address</span>
+              <span className="text-gray-900">{carrier.address}</span>
+            </div>
+          )}
+          {carrier?.base_fee && (
+            <div className="flex justify-between">
+              <span className="text-gray-500">Base Fee</span>
+              <span className="text-gray-900">{formatCurrency(carrier.base_fee)}</span>
+            </div>
+          )}
+          {carrier?.price_per_km && (
+            <div className="flex justify-between">
+              <span className="text-gray-500">Price/KM</span>
+              <span className="text-gray-900">{formatCurrency(carrier.price_per_km)}</span>
+            </div>
+          )}
+          {carrier?.max_capacity && (
+            <div className="flex justify-between">
+              <span className="text-gray-500">Max Capacity</span>
+              <span className="text-gray-900">{carrier.max_capacity}</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {carrier?.coverage_zones && carrier.coverage_zones.length > 0 && (
+        <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-4">
+          <h3 className="font-semibold text-gray-900 mb-2">Coverage Zones</h3>
+          <div className="flex flex-wrap gap-2">
+            {carrier.coverage_zones.map((zone) => (
+              <span key={zone} className="bg-primary-50 text-primary-700 px-3 py-1 rounded-full text-sm">
+                {zone}
+              </span>
+            ))}
           </div>
         </div>
-      </Card>
+      )}
 
-      <Card>
-        <h3 className="font-semibold text-gray-900 mb-4">Monthly Earnings</h3>
-        <p className="text-3xl font-bold text-primary-600">
-          {formatCurrency(stats?.monthly_earnings || 0)}
-        </p>
-        <p className="text-sm text-gray-500 mt-1">Last 30 days</p>
-      </Card>
+      <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-4">
+        <h3 className="font-semibold text-gray-900 mb-3">Quick Links</h3>
+        <div className="space-y-2">
+          <Link to="/coverage" className="block p-3 bg-gray-50 rounded-lg hover:bg-gray-100">
+            <span className="text-sm font-medium text-gray-900">Coverage Zones</span>
+            <span className="text-xs text-gray-500 block">Manage your delivery areas</span>
+          </Link>
+          <Link to="/capacity" className="block p-3 bg-gray-50 rounded-lg hover:bg-gray-100">
+            <span className="text-sm font-medium text-gray-900">Capacity</span>
+            <span className="text-xs text-gray-500 block">Set your max active deliveries</span>
+          </Link>
+          <Link to="/pricing" className="block p-3 bg-gray-50 rounded-lg hover:bg-gray-100">
+            <span className="text-sm font-medium text-gray-900">Pricing</span>
+            <span className="text-xs text-gray-500 block">Configure your delivery rates</span>
+          </Link>
+          <Link to="/performance" className="block p-3 bg-gray-50 rounded-lg hover:bg-gray-100">
+            <span className="text-sm font-medium text-gray-900">Performance</span>
+            <span className="text-xs text-gray-500 block">View your delivery score</span>
+          </Link>
+          <Link to="/earnings" className="block p-3 bg-gray-50 rounded-lg hover:bg-gray-100">
+            <span className="text-sm font-medium text-gray-900">Earnings</span>
+            <span className="text-xs text-gray-500 block">Track revenue and payments</span>
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }
+
+export { EditProfilePage } from './EditProfilePage';

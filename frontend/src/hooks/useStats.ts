@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { dashboardApi } from '@/utils/api';
-import type { RiderStats } from '@/types';
+import type { CarrierStats } from '@/types';
 
 export function useStats() {
-  const [stats, setStats] = useState<RiderStats | null>(null);
+  const [stats, setStats] = useState<CarrierStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -11,7 +11,7 @@ export function useStats() {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await dashboardApi.getRiderStats();
+      const data = await dashboardApi.getCarrierStats();
       setStats(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch stats');

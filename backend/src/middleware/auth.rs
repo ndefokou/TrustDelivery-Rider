@@ -2,11 +2,11 @@ use actix_web::{HttpRequest, dev::Payload, Error, FromRequest};
 use uuid::Uuid;
 use crate::utils::jwt;
 
-pub struct AuthenticatedRider {
-    pub rider_id: Uuid,
+pub struct AuthenticatedCarrier {
+    pub carrier_id: Uuid,
 }
 
-impl FromRequest for AuthenticatedRider {
+impl FromRequest for AuthenticatedCarrier {
     type Error = Error;
     type Future = std::future::Ready<Result<Self, Error>>;
 
@@ -23,18 +23,16 @@ impl FromRequest for AuthenticatedRider {
                 if header_str.starts_with("Bearer ") {
                     let token = header_str[7..].to_string();
                     
-                    // In development mode, accept the dev token
                     if dev_mode == "true" && token == dev_token {
-                        // Use the seeded rider ID from mock data
-                        let dev_rider_id = Uuid::parse_str("cda6730b-9d95-4c5c-9111-50f8d606a427").unwrap();
-                        return std::future::ready(Ok(AuthenticatedRider {
-                            rider_id: dev_rider_id,
+                        let dev_carrier_id = Uuid::parse_str("cda6730b-9d95-4c5c-9111-50f8d606a427").unwrap();
+                        return std::future::ready(Ok(AuthenticatedCarrier {
+                            carrier_id: dev_carrier_id,
                         }));
                     }
                     
                     match jwt::verify_token(&token) {
-                        Ok(claims) => std::future::ready(Ok(AuthenticatedRider {
-                            rider_id: claims.sub,
+                        Ok(claims) => std::future::ready(Ok(AuthenticatedCarrier {
+                            carrier_id: claims.sub,
                         })),
                         Err(_) => std::future::ready(Err(actix_web::error::ErrorUnauthorized("Invalid token"))),
                     }

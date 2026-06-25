@@ -1,308 +1,134 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { User, Phone, Lock, Eye, EyeOff, Truck, Mail, CreditCard, Bike, AlertCircle } from 'lucide-react';
-import { Card, Button, Input } from '@/components';
+import { authApi } from '@/utils/api';
 import { useAuth } from '@/hooks';
 
 export function RegisterPage() {
   const navigate = useNavigate();
-  const { register } = useAuth();
-  const [step, setStep] = useState(1);
-  const [showPassword, setShowPassword] = useState(false);
+  const { setAuthData } = useAuth();
+  const [companyName, setCompanyName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [address, setAddress] = useState('');
   const [error, setError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-
-  const [formData, setFormData] = useState({
-    full_name: '',
-    phone: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
-    national_id: '',
-    motorbike_brand: '',
-    motorbike_model: '',
-    motorbike_plate: '',
-    emergency_contact_name: '',
-    emergency_contact_phone: '',
-  });
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setLoading(true);
     setError('');
 
-    if (step === 1) {
-      if (formData.password !== formData.confirmPassword) {
-        setError('Passwords do not match');
-        return;
-      }
-      if (formData.password.length < 6) {
-        setError('Password must be at least 6 characters');
-        return;
-      }
-      setStep(2);
-      return;
-    }
-
-    setIsLoading(true);
     try {
-      await register({
-        full_name: formData.full_name,
-        phone: formData.phone,
-        email: formData.email || undefined,
-        password: formData.password,
-        national_id: formData.national_id || undefined,
-        motorbike_brand: formData.motorbike_brand || undefined,
-        motorbike_model: formData.motorbike_model || undefined,
-        motorbike_plate: formData.motorbike_plate || undefined,
-        emergency_contact_name: formData.emergency_contact_name || undefined,
-        emergency_contact_phone: formData.emergency_contact_phone || undefined,
+      const response = await authApi.register({
+        company_name: companyName,
+        phone,
+        email,
+        password,
+        address: address || undefined,
       });
-      navigate('/');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Registration failed. Please try again.');
+      setAuthData(response.token, response.carrier);
+      navigate('/', { replace: true });
+    } catch (err: any) {
+      const msg = err?.response?.data?.error || 'Registration failed. Please try again.';
+      setError(msg);
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      <div className="flex-1 flex flex-col justify-center px-4 py-8">
-        <div className="flex justify-center mb-6">
-          <div className="w-16 h-16 bg-primary-600 rounded-2xl flex items-center justify-center">
-            <Truck className="w-8 h-8 text-white" />
-          </div>
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+      <div className="w-full max-w-md">
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold text-primary-600">TrustDelivery</h1>
+          <p className="text-gray-500 mt-2">Carrier Portal</p>
         </div>
 
-        <h1 className="text-2xl font-bold text-center text-gray-900 mb-2">
-          Create Account
-        </h1>
-        <p className="text-center text-gray-500 mb-4">
-          {step === 1 ? 'Enter your personal details' : 'Enter your motorbike information'}
-        </p>
+        <div className="bg-white rounded-lg shadow-md p-6">
+          <h2 className="text-xl font-semibold text-gray-900 mb-6">Create Account</h2>
 
-        <div className="flex justify-center gap-2 mb-6">
-          <div className={`w-8 h-1 rounded-full ${step >= 1 ? 'bg-primary-600' : 'bg-gray-200'}`} />
-          <div className={`w-8 h-1 rounded-full ${step >= 2 ? 'bg-primary-600' : 'bg-gray-200'}`} />
-        </div>
+          {error && (
+            <div className="bg-red-50 text-red-700 p-3 rounded-lg text-sm mb-4">{error}</div>
+          )}
 
-        <Card className="mx-auto w-full max-w-md">
           <form onSubmit={handleSubmit} className="space-y-4">
-            {error && (
-              <div className="p-3 bg-danger-50 border border-danger-200 rounded-lg flex items-start gap-2">
-                <AlertCircle className="w-5 h-5 text-danger-600 flex-shrink-0 mt-0.5" />
-                <p className="text-sm text-danger-600">{error}</p>
-              </div>
-            )}
+            <div>
+              <label className="text-sm font-medium text-gray-700 block mb-1">Company Name *</label>
+              <input
+                type="text"
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                placeholder="Your company name"
+                required
+              />
+            </div>
 
-            {step === 1 && (
-              <>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                    Full Name *
-                  </label>
-                  <div className="relative">
-                    <User className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                    <Input
-                      type="text"
-                      placeholder="Jean-Pierre Kombe"
-                      value={formData.full_name}
-                      onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-                      className="pl-10"
-                      required
-                    />
-                  </div>
-                </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700 block mb-1">Phone Number *</label>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                placeholder="+237 6XX XXX XXX"
+                required
+              />
+            </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                    Phone Number *
-                  </label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                    <Input
-                      type="tel"
-                      placeholder="+237 699 123 456"
-                      value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      className="pl-10"
-                      required
-                    />
-                  </div>
-                </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700 block mb-1">Email *</label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                placeholder="carrier@example.com"
+                required
+              />
+            </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                    Email (optional)
-                  </label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                    <Input
-                      type="email"
-                      placeholder="jeanpierre@email.com"
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="pl-10"
-                    />
-                  </div>
-                </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700 block mb-1">Password *</label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                placeholder="Min. 6 characters"
+                required
+                minLength={6}
+              />
+            </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                    National ID (optional)
-                  </label>
-                  <div className="relative">
-                    <CreditCard className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                    <Input
-                      type="text"
-                      placeholder="CM123456789"
-                      value={formData.national_id}
-                      onChange={(e) => setFormData({ ...formData, national_id: e.target.value })}
-                      className="pl-10"
-                    />
-                  </div>
-                </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700 block mb-1">Address</label>
+              <input
+                type="text"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                placeholder="Business address (optional)"
+              />
+            </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                    Password *
-                  </label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                    <Input
-                      type={showPassword ? 'text' : 'password'}
-                      placeholder="Min. 6 characters"
-                      value={formData.password}
-                      onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                      className="pl-10 pr-10"
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                    >
-                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                    Confirm Password *
-                  </label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                    <Input
-                      type="password"
-                      placeholder="Confirm your password"
-                      value={formData.confirmPassword}
-                      onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                      className="pl-10"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <Button type="submit" fullWidth size="lg">
-                  Continue
-                </Button>
-              </>
-            )}
-
-            {step === 2 && (
-              <>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                    Motorbike Brand
-                  </label>
-                  <div className="relative">
-                    <Bike className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                    <Input
-                      type="text"
-                      placeholder="Honda"
-                      value={formData.motorbike_brand}
-                      onChange={(e) => setFormData({ ...formData, motorbike_brand: e.target.value })}
-                      className="pl-10"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                    Motorbike Model
-                  </label>
-                  <Input
-                    type="text"
-                    placeholder="CB125"
-                    value={formData.motorbike_model}
-                    onChange={(e) => setFormData({ ...formData, motorbike_model: e.target.value })}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                    Plate Number
-                  </label>
-                  <Input
-                    type="text"
-                    placeholder="CE-1234-AA"
-                    value={formData.motorbike_plate}
-                    onChange={(e) => setFormData({ ...formData, motorbike_plate: e.target.value })}
-                  />
-                </div>
-
-                <div className="pt-4 border-t border-gray-200">
-                  <p className="text-sm font-medium text-gray-700 mb-3">Emergency Contact</p>
-                  <div className="space-y-4">
-                    <Input
-                      label="Contact Name"
-                      type="text"
-                      placeholder="Marie Kombe"
-                      value={formData.emergency_contact_name}
-                      onChange={(e) => setFormData({ ...formData, emergency_contact_name: e.target.value })}
-                    />
-                    <Input
-                      label="Contact Phone"
-                      type="tel"
-                      placeholder="+237 699 234 567"
-                      value={formData.emergency_contact_phone}
-                      onChange={(e) => setFormData({ ...formData, emergency_contact_phone: e.target.value })}
-                    />
-                  </div>
-                </div>
-
-                <div className="flex gap-3 pt-4">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    fullWidth
-                    onClick={() => setStep(1)}
-                  >
-                    Back
-                  </Button>
-                  <Button
-                    type="submit"
-                    fullWidth
-                    isLoading={isLoading}
-                  >
-                    Create Account
-                  </Button>
-                </div>
-              </>
-            )}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-primary-600 text-white py-2.5 rounded-lg font-medium hover:bg-primary-700 disabled:opacity-50"
+            >
+              {loading ? 'Creating account...' : 'Create Account'}
+            </button>
           </form>
-        </Card>
 
-        <p className="text-center mt-6 text-gray-600">
-          Already have an account?{' '}
-          <Link
-            to="/login"
-            className="text-primary-600 font-medium hover:text-primary-700"
-          >
-            Sign In
-          </Link>
-        </p>
+          <p className="text-sm text-gray-500 mt-4 text-center">
+            Already have an account?{' '}
+            <Link to="/login" className="text-primary-600 hover:underline font-medium">
+              Sign in
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );

@@ -1,12 +1,12 @@
 import { NavLink } from 'react-router-dom';
-import { Home, Package, Receipt, Clock, User } from 'lucide-react';
+import { Home, Inbox, Truck, BarChart3, User } from 'lucide-react';
 import { clsx } from 'clsx';
 
 const navItems = [
-  { to: '/', icon: Home, label: 'Home' },
-  { to: '/deliveries', icon: Package, label: 'Deliveries' },
-  { to: '/expenses', icon: Receipt, label: 'Expenses' },
-  { to: '/history', icon: Clock, label: 'History' },
+  { to: '/', icon: Home, label: 'Dashboard' },
+  { to: '/requests', icon: Inbox, label: 'Requests' },
+  { to: '/deliveries/active', icon: Truck, label: 'Deliveries' },
+  { to: '/performance', icon: BarChart3, label: 'Performance' },
   { to: '/profile', icon: User, label: 'Profile' },
 ];
 
