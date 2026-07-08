@@ -123,7 +123,7 @@ function RequestCard({
 
       <div className="flex items-center justify-between mb-3">
         <span className="text-lg font-bold text-gray-900">{formatCurrency(delivery.delivery_cost)}</span>
-        <span className="text-sm text-gray-500">{delivery.distance_km.toFixed(1)} km</span>
+        <span className="text-sm text-gray-400">{delivery.distance_km.toFixed(1)} km</span>
       </div>
 
       <div className="flex gap-2">

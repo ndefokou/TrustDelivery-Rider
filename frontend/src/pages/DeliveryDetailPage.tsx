@@ -141,11 +141,11 @@ export function DeliveryDetailPage() {
             <span className="text-gray-900">{delivery.product_description}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-500">Distance</span>
-            <span className="text-gray-900">{delivery.distance_km.toFixed(1)} km</span>
+            <span className="text-gray-500">Distance <span className="text-xs text-gray-400">(info)</span></span>
+            <span className="text-gray-400">{delivery.distance_km.toFixed(1)} km</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-500">Cost</span>
+            <span className="text-gray-500">Cost <span className="text-xs text-gray-400">(zone)</span></span>
             <span className="text-gray-900 font-semibold">{formatCurrency(delivery.delivery_cost)}</span>
           </div>
           {delivery.pickup_address && (

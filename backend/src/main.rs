@@ -7,6 +7,7 @@ mod handlers;
 mod middleware;
 mod models;
 mod repositories;
+mod services;
 mod utils;
 
 use config::create_pool;
@@ -64,6 +65,7 @@ async fn main() -> std::io::Result<()> {
                     .route("/coverage", web::put().to(handlers::carrier_settings::update_coverage))
                     .route("/pricing", web::get().to(handlers::carrier_settings::get_pricing))
                     .route("/pricing", web::put().to(handlers::carrier_settings::update_pricing))
+                    .route("/zones", web::get().to(handlers::carrier_settings::get_zones))
                     .route("/capacity", web::get().to(handlers::carrier_settings::get_capacity))
                     .route("/capacity", web::put().to(handlers::carrier_settings::update_capacity))
             )

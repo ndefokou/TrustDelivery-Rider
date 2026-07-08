@@ -39,7 +39,7 @@ impl StatsRepository {
         };
 
         let total_earnings: i64 = sqlx::query_scalar(
-            "SELECT COALESCE(SUM(COALESCE(delivery_cost, delivery_fee, 0)), 0)::bigint FROM deliveries WHERE assigned_carrier_id = $1 AND LOWER(status::text) = 'delivered'"
+            "SELECT COALESCE(SUM(COALESCE(NULLIF(delivery_cost, 0), NULLIF(delivery_fee, 0), 0)), 0)::bigint FROM deliveries WHERE assigned_carrier_id = $1 AND LOWER(status::text) = 'delivered'"
         )
         .bind(carrier_id)
         .fetch_one(pool)
@@ -47,7 +47,7 @@ impl StatsRepository {
 
         let monthly_earnings: i64 = sqlx::query_scalar(
             r#"
-            SELECT COALESCE(SUM(COALESCE(delivery_cost, delivery_fee, 0)), 0)::bigint FROM deliveries 
+            SELECT COALESCE(SUM(COALESCE(NULLIF(delivery_cost, 0), NULLIF(delivery_fee, 0), 0)), 0)::bigint FROM deliveries 
             WHERE assigned_carrier_id = $1 AND LOWER(status::text) = 'delivered' 
             AND COALESCE(delivered_at, completed_at) >= NOW() - INTERVAL '30 days'
             "#

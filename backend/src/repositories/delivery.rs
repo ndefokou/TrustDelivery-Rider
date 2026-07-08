@@ -2,7 +2,7 @@ use crate::models::*;
 use crate::models::stats::DashboardStats;
 use chrono::Utc;
 
-const DELIVERY_SELECT: &str = "id, merchant_id, assigned_carrier_id, assigned_to, customer_name, customer_phone, COALESCE(pickup_address, product_description) AS pickup_address, pickup_latitude::float8 AS pickup_lat, pickup_longitude::float8 AS pickup_lng, COALESCE(delivery_address_text, delivery_address) AS delivery_address, delivery_latitude::float8 AS delivery_lat, delivery_longitude::float8 AS delivery_lng, product_description, product_value::float8, COALESCE(delivery_cost, delivery_fee, 0)::float8 AS delivery_cost, COALESCE(distance_km, 0)::float8 AS distance_km, otp_code, LOWER(status::text) AS status, failure_reason, failure_notes, recipient_name, delivery_photo_url, signature_url, proof_notes, assigned_at, COALESCE(picked_up_at, started_at) AS picked_up_at, COALESCE(delivered_at, completed_at) AS delivered_at, created_at, updated_at, COALESCE(collect_payment, false) AS collect_payment, amount_to_collect::float8, amount_collected::float8, collection_status, collected_at";
+const DELIVERY_SELECT: &str = "id, merchant_id, assigned_carrier_id, assigned_to, customer_name, customer_phone, COALESCE(pickup_address, product_description) AS pickup_address, pickup_latitude::float8 AS pickup_lat, pickup_longitude::float8 AS pickup_lng, COALESCE(delivery_address_text, delivery_address) AS delivery_address, delivery_latitude::float8 AS delivery_lat, delivery_longitude::float8 AS delivery_lng, product_description, product_value::float8, COALESCE(NULLIF(delivery_cost, 0), NULLIF(delivery_fee, 0), 0)::float8 AS delivery_cost, COALESCE(distance_km, 0)::float8 AS distance_km, otp_code, LOWER(status::text) AS status, failure_reason, failure_notes, recipient_name, delivery_photo_url, signature_url, proof_notes, assigned_at, COALESCE(picked_up_at, started_at) AS picked_up_at, COALESCE(delivered_at, completed_at) AS delivered_at, created_at, updated_at, COALESCE(collect_payment, false) AS collect_payment, amount_to_collect::float8, amount_collected::float8, collection_status, collected_at";
 
 pub struct DeliveryRepository;
 
@@ -131,7 +131,7 @@ impl DeliveryRepository {
         .await?;
 
         let revenue_today: i64 = sqlx::query_scalar(
-            r#"SELECT COALESCE(SUM(COALESCE(delivery_cost, delivery_fee, 0)), 0)::bigint FROM deliveries WHERE assigned_carrier_id = $1 AND LOWER(status::text) = 'delivered' AND DATE(COALESCE(delivered_at, completed_at)) = $2"#
+            r#"SELECT COALESCE(SUM(COALESCE(NULLIF(delivery_cost, 0), NULLIF(delivery_fee, 0), 0)), 0)::bigint FROM deliveries WHERE assigned_carrier_id = $1 AND LOWER(status::text) = 'delivered' AND DATE(COALESCE(delivered_at, completed_at)) = $2"#
         )
         .bind(carrier_id)
         .bind(today)

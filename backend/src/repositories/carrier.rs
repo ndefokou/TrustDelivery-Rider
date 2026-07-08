@@ -166,21 +166,21 @@ impl CarrierRepository {
         .await?;
 
         let revenue_earned: (i64,) = sqlx::query_as(
-            "SELECT COALESCE(SUM(COALESCE(delivery_cost, delivery_fee, 0)), 0)::bigint FROM deliveries WHERE assigned_carrier_id = $1 AND LOWER(status::text) = 'delivered'"
+            "SELECT COALESCE(SUM(COALESCE(NULLIF(delivery_cost, 0), NULLIF(delivery_fee, 0), 0)), 0)::bigint FROM deliveries WHERE assigned_carrier_id = $1 AND LOWER(status::text) = 'delivered'"
         )
         .bind(id)
         .fetch_one(pool)
         .await?;
 
         let pending_payments: (i64,) = sqlx::query_as(
-            "SELECT COALESCE(SUM(COALESCE(delivery_cost, delivery_fee, 0)), 0)::bigint FROM deliveries WHERE assigned_carrier_id = $1 AND LOWER(status::text) = 'delivered' AND COALESCE(collection_status, 'pending') = 'pending'"
+            "SELECT COALESCE(SUM(COALESCE(NULLIF(delivery_cost, 0), NULLIF(delivery_fee, 0), 0)), 0)::bigint FROM deliveries WHERE assigned_carrier_id = $1 AND LOWER(status::text) = 'delivered' AND COALESCE(collection_status, 'pending') = 'pending'"
         )
         .bind(id)
         .fetch_one(pool)
         .await?;
 
         let paid_amount: (i64,) = sqlx::query_as(
-            "SELECT COALESCE(SUM(COALESCE(delivery_cost, delivery_fee, 0)), 0)::bigint FROM deliveries WHERE assigned_carrier_id = $1 AND LOWER(status::text) = 'delivered' AND COALESCE(collection_status, 'pending') = 'collected'"
+            "SELECT COALESCE(SUM(COALESCE(NULLIF(delivery_cost, 0), NULLIF(delivery_fee, 0), 0)), 0)::bigint FROM deliveries WHERE assigned_carrier_id = $1 AND LOWER(status::text) = 'delivered' AND COALESCE(collection_status, 'pending') = 'collected'"
         )
         .bind(id)
         .fetch_one(pool)

@@ -133,6 +133,10 @@ export const settingsApi = {
     const response = await api.put<{ carrier: Carrier }>('/settings/capacity', { max_capacity });
     return response.data.carrier;
   },
+  getZones: async (): Promise<Array<{ zone: number; price_fcfa: number; neighborhoods: string[] }>> => {
+    const response = await api.get<{ zones: Array<{ zone: number; price_fcfa: number; neighborhoods: string[] }> }>('/settings/zones');
+    return response.data.zones;
+  },
 };
 
 export const earningsApi = {

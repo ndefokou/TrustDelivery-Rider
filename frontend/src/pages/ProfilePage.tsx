@@ -44,18 +44,23 @@ export function ProfilePage() {
               <span className="text-gray-900">{carrier.address}</span>
             </div>
           )}
-          {carrier?.base_fee && (
+          {carrier?.base_fee ? (
             <div className="flex justify-between">
-              <span className="text-gray-500">Base Fee</span>
+              <span className="text-gray-500">Base Fee <span className="text-xs text-gray-400">(override)</span></span>
               <span className="text-gray-900">{formatCurrency(carrier.base_fee)}</span>
             </div>
-          )}
-          {carrier?.price_per_km && (
+          ) : (
             <div className="flex justify-between">
-              <span className="text-gray-500">Price/KM</span>
-              <span className="text-gray-900">{formatCurrency(carrier.price_per_km)}</span>
+              <span className="text-gray-500">Pricing Model</span>
+              <span className="text-gray-900">Zone-based</span>
             </div>
           )}
+          {carrier?.price_per_km ? (
+            <div className="flex justify-between">
+              <span className="text-gray-500">Price/KM <span className="text-xs text-gray-400">(override)</span></span>
+              <span className="text-gray-900">{formatCurrency(carrier.price_per_km)}</span>
+            </div>
+          ) : null}
           {carrier?.max_capacity && (
             <div className="flex justify-between">
               <span className="text-gray-500">Max Capacity</span>

@@ -42,6 +42,11 @@ pub async fn get_pricing(
     }
 }
 
+/// Yaoundé reference zone pricing (read-only, centrally configured).
+pub async fn get_zones() -> HttpResponse {
+    HttpResponse::Ok().json(json!({ "zones": crate::services::zone_pricing::zones() }))
+}
+
 pub async fn update_pricing(
     pool: web::Data<DbPool>,
     auth: AuthenticatedCarrier,
